@@ -117,7 +117,11 @@ function FeaturedTours() {
   const last = featuredTours.length - 1;
 
   return (
-    <section ref={scope} className="featured" aria-labelledby="featured-title">
+    <section ref={scope} className="featured" aria-labelledby="featured-title" style={{ '--featured-steps': last } as CSSProperties}>
+      {/* Where the page comes to rest on each card in the reels layout (narrow screens only). */}
+      {featuredTours.map((tour, index) => (
+        <span className="featured-snap" key={tour.id} aria-hidden="true" style={{ '--index': index } as CSSProperties} />
+      ))}
       <div className="featured-backdrop" aria-hidden="true">
         {featuredTours.map((tour, index) => (
           <div className="featured-backdrop-layer" key={tour.id} data-featured-bg data-current={index === active}>

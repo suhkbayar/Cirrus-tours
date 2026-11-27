@@ -46,7 +46,8 @@ export default function BackgroundMusic() {
     const from = element.volume;
     const started = performance.now();
     const step = (now: number) => {
-      const progress = Math.min((now - started) / 1200, 1);
+      // A frame's timestamp can be slightly earlier than `started`, and volume must stay within 0–1.
+      const progress = Math.min(Math.max((now - started) / 1200, 0), 1);
       element.volume = from + (target - from) * progress;
       if (progress < 1) fade.current = requestAnimationFrame(step);
       else onDone?.();

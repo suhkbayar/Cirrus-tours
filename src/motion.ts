@@ -74,24 +74,20 @@ function featuredCardPlace(offset: number, compact: boolean): gsap.TweenVars {
 // reduced motion get the swipeable card row instead.
 const featuredPinned = '(prefers-reduced-motion: no-preference) and (min-height: 560px)';
 
-// How far the page scrolls (in viewport heights) to move from one featured card to the next.
-// On narrow screens one ordinary swipe should be enough, like flicking to the next reel.
+// How far the page scrolls (in viewport heights) to move from one featured card to the next on wide screens.
 const featuredScrollPerCard = 1.6;
-const featuredScrollPerCardCompact = 0.7;
-
-// Snaps a progress value to a card in the scroll direction once it has moved past `threshold` of a step.
-function reelSnap(value: number, steps: number, direction: number, threshold = 0.2) {
-  const position = value * steps;
-  const card = Math.floor(position + 1e-6);
-  const moved = position - card;
-  const target = direction >= 0 ? (moved > threshold ? card + 1 : card) : (moved < 1 - threshold ? card : card + 1);
-  return Math.min(steps, Math.max(0, target)) / steps;
-}
 
 /**
- * Pins the featured tours section and turns the page scroll into a card carousel: each step
- * slides the cards sideways, wipes in the next backdrop photo and swaps the tour copy.
- * Returns a function that jumps to a card, by scrolling the page while pinned or the card row otherwise.
+ * Turns the page scroll through the featured tours section into a card carousel: each step moves
+ * the cards on, wipes in the next backdrop photo and swaps the tour copy.
+ *
+ * Wide screens: GSAP pins the section and snaps to the nearest card.
+ * Narrow (touch) screens: the cards run like reels. Pinning and JS snapping fought the browser's
+ * own momentum scrolling there, so the section is held natively with CSS `position: sticky`, each
+ * card moves 1:1 with the finger (a step is exactly one card height) and the browser's own
+ * `scroll-snap` settles it on a card (see `.featured-snap` in index.css).
+ *
+ * Returns a function that jumps to a card, by scrolling the page or, in the swipeable row, the row.
  */
 export function useFeaturedMotion(scope: RefObject<HTMLElement | null>, setActive: (index: number) => void) {
   const pin = useRef<ScrollTrigger | undefined>(undefined);
@@ -103,23 +99,32 @@ export function useFeaturedMotion(scope: RefObject<HTMLElement | null>, setActiv
     const layers = within<HTMLElement>('[data-featured-bg]');
     const details = within<HTMLElement>('[data-featured-detail]');
     const progress = within<HTMLElement>('[data-featured-progress]')[0];
+    const stage = within<HTMLElement>('.featured-stage')[0];
     const steps = slides.length - 1;
-    if (!section || steps < 1) return;
+    if (!section || !stage || steps < 1) return;
 
     const media = gsap.matchMedia();
     media.add({ pinned: featuredPinned, compact: '(max-width: 900px)' }, (context) => {
       if (!context.conditions?.pinned) return;
       const compact = Boolean(context.conditions.compact);
       const place = (offset: number) => featuredCardPlace(offset, compact);
-      const perCard = compact ? featuredScrollPerCardCompact : featuredScrollPerCard;
       // Backdrops wipe in from the side the next card arrives from.
       const drift = compact ? 'yPercent' : 'xPercent';
+
+      // Reels: one step of scroll is one card height, which sizes the sticky section and places the
+      // snap points. Measured before ScrollTrigger measures, so both agree.
+      const measureStep = () => section.style.setProperty('--reel-step', stage.offsetHeight + 'px');
+      if (compact) {
+        measureStep();
+        ScrollTrigger.addEventListener('refreshInit', measureStep);
+      }
 
       slides.forEach((slide, index) => gsap.set(slide, { zIndex: index + 1, transformOrigin: compact ? '50% 0%' : '0% 50%', ...place(index) }));
       gsap.set(layers.slice(1), { clipPath: compact ? hiddenBelow : hiddenRight });
       gsap.set(details.slice(1), { autoAlpha: 0, y: 28 });
 
-      const timeline = gsap.timeline({ defaults: { duration: 1, ease: 'power2.inOut' } })
+      // Linear on touch screens so the incoming card tracks the finger.
+      const timeline = gsap.timeline({ defaults: { duration: 1, ease: compact ? 'none' : 'power2.inOut' } })
         .fromTo(progress, { scaleX: 1 / slides.length }, { scaleX: 1, duration: steps, ease: 'none' }, 0);
 
       for (let step = 0; step < steps; step++) {
@@ -137,24 +142,25 @@ export function useFeaturedMotion(scope: RefObject<HTMLElement | null>, setActiv
         animation: timeline,
         trigger: section,
         start: 'top top',
-        end: () => '+=' + Math.round(window.innerHeight * steps * perCard),
-        pin: true,
-        scrub: compact ? 0.35 : 0.6,
-        anticipatePin: 1,
+        end: () => '+=' + (compact ? steps * stage.offsetHeight : Math.round(window.innerHeight * steps * featuredScrollPerCard)),
+        pin: !compact,
+        scrub: compact ? true : 0.6,
+        anticipatePin: compact ? 0 : 1,
         refreshPriority: 1,
         invalidateOnRefresh: true,
-        // No inertia, which lets a quick flick skip a card. On wide screens snap to the nearest card,
-        // not directionally (GSAP's default), which jumps to the next card after any small wheel turn.
-        // On touch screens a swipe is short, so nearest-card snapping pulled it back to the same card
-        // and the page felt stuck: there, a swipe past a fifth of a step moves on one card, like reels.
-        // The small threshold keeps the leftover momentum of scrolling into the section from skipping card 1.
-        snap: compact
-          ? { snapTo: (value, self) => reelSnap(value, steps, self?.direction ?? 1), inertia: false, duration: { min: 0.25, max: 0.55 }, delay: 0.05, ease: 'power2.out' }
-          : { snapTo: 1 / steps, directional: false, inertia: false, duration: { min: 0.3, max: 0.9 }, delay: 0.1, ease: 'power2.inOut' },
+        // Snap to the nearest card. Not directional (GSAP's default), which jumps to the next card after
+        // any small wheel turn, and no inertia, which lets a quick flick skip a card.
+        snap: compact ? undefined : { snapTo: 1 / steps, directional: false, inertia: false, duration: { min: 0.3, max: 0.9 }, delay: 0.1, ease: 'power2.inOut' },
         onUpdate: (self) => setActive(Math.round(self.progress * steps)),
       });
 
-      return () => { pin.current = undefined; };
+      return () => {
+        pin.current = undefined;
+        if (compact) {
+          ScrollTrigger.removeEventListener('refreshInit', measureStep);
+          section.style.removeProperty('--reel-step');
+        }
+      };
     });
 
     return () => media.revert();

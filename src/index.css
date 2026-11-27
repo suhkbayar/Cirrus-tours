@@ -242,6 +242,7 @@ img { display: block; max-width: 100%; }
 .featured-slide::after { content: ''; position: absolute; z-index: 2; inset: 0; border-radius: 19px; background: #06121f; opacity: var(--dim, 0); pointer-events: none; }
 .featured-slide .tour-card { height: 100%; box-shadow: 0 34px 60px -30px #020a14e6; }
 .featured-slide .tour-card > a { min-height: clamp(340px, 56vh, 560px); }
+.featured-snap { display: none; }
 .featured-number { position: absolute; z-index: 1; top: 10px; right: 18px; color: #ffffff5c; font-family: var(--display); font-size: clamp(2.4rem, 4.4vw, 4.4rem); font-weight: 600; letter-spacing: -.06em; line-height: 1; pointer-events: none; }
 
 .featured-controls { display: flex; align-items: center; gap: 16px; font-variant-numeric: tabular-nums; }
@@ -268,7 +269,7 @@ img { display: block; max-width: 100%; }
   .featured-backdrop-layer, .featured-backdrop-layer[data-current='false'] { opacity: 1; transition: none; }
   .featured-detail[data-current='false'] { visibility: visible; opacity: 1; }
   .featured-stage { display: block; overflow: visible; scroll-snap-type: none; }
-  .featured-slide { position: absolute; inset: 0; will-change: transform; }
+  .featured-slide { position: absolute; inset: 0; will-change: transform; scroll-snap-align: none; }
   .featured-slide .tour-card > a { min-height: 0; }
   .featured-line span { transition: none; }
 }
@@ -276,9 +277,17 @@ img { display: block; max-width: 100%; }
   .featured-carousel { width: calc(var(--card-h) * .78); }
   .featured-stage { height: var(--card-h); }
 }
-/* Narrow screens: copy on top, the card fills whatever height is left in the viewport. */
+/* Narrow screens: copy on top, the card fills whatever height is left in the viewport. The cards run
+   like reels: the section is one screen plus one card height (--reel-step, set by useFeaturedMotion)
+   per extra card, and its backdrop and content stay stuck to the screen while it scrolls past. Native
+   sticky and scroll-snap rather than GSAP pin/snap, so touch scrolling keeps the browser's own feel. */
 @media (max-width: 900px) and (prefers-reduced-motion: no-preference) and (min-height: 560px) {
-  .featured-inner { display: flex; flex-direction: column; align-items: stretch; gap: clamp(14px, 2.6svh, 28px); height: 100svh; padding-block: clamp(44px, 8svh, 88px) clamp(16px, 3svh, 32px); }
+  html:has(.featured-snap) { scroll-snap-type: y proximity; }
+  /* clip, not hidden: hidden would make the section a scroll container and break sticky. */
+  .featured { overflow: clip; height: calc(100svh + var(--featured-steps) * var(--reel-step, 50svh)); }
+  .featured-backdrop { position: sticky; inset: auto; top: 0; height: 100svh; margin-bottom: -100svh; }
+  .featured-snap { position: absolute; top: calc(var(--index) * var(--reel-step, 50svh)); left: 0; display: block; width: 1px; height: 1px; scroll-snap-align: start; pointer-events: none; }
+  .featured-inner { position: sticky; top: 0; display: flex; flex-direction: column; align-items: stretch; gap: clamp(14px, 2.6svh, 28px); height: 100svh; padding-block: clamp(44px, 8svh, 88px) clamp(16px, 3svh, 32px); }
   .featured-copy h2 { font-size: clamp(1.3rem, 5.4vw, 2rem); }
   .featured-details { margin-top: clamp(10px, 2.2svh, 24px); }
   .featured-meta { font-size: .7rem; }
