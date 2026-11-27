@@ -3,7 +3,7 @@ import { useId, useRef, useState, type CSSProperties, type FormEvent } from 'rea
 import { Link, useNavigate } from 'react-router';
 import DestinationMap from './DestinationMap';
 import { Footer, Header, LoopingVideo, PhotoImage, TourCard, TripCallout, type LoopingVideoMedia } from './Site';
-import { useDestinationMotion, useHomeMotion } from './motion';
+import { useDestinationMotion, useFeaturedMotion, useHomeMotion } from './motion';
 import { giftTours, lengths, questions, readFilters, regions, seasons, stories, tours } from './travel';
 
 export function TourFilters({ values, onSubmit, label }: {
@@ -90,6 +90,99 @@ function Hero() {
   );
 }
 
+// Each featured tour has a region folder in /public holding a backdrop photo and a looping card clip,
+// both made from the originals in that folder (-small variants are for screens up to 760px).
+function regionMedia(folder: string, name: string) {
+  // Encoded because folder names may hold spaces or non-ASCII letters, and srcSet splits on spaces.
+  const base = encodeURI('/' + folder + '/' + name);
+  return {
+    backdrop: base + '-bg.jpg',
+    backdropSmall: base + '-bg-small.jpg',
+    video: { video: base + '-card.mp4', videoSmall: base + '-card-small.mp4', poster: base + '-card.jpg', posterSmall: base + '-card-small.jpg' } satisfies LoopingVideoMedia,
+  };
+}
+
+const featuredTours = [
+  { id: 'gobi-desert-odyssey', media: regionMedia('gobi', 'gobi') },
+  { id: 'altai-eagle-country', media: regionMedia('altai', 'altai') },
+  { id: 'khuvsgul-lake-escape', media: regionMedia('Khövsgöl', 'khuvsgul') },
+  { id: 'khuvsgul-ice-caves', media: regionMedia('ice gave', 'ice') },
+].map(({ id, media }) => ({ ...tours.find((tour) => tour.id === id)!, media }));
+const twoDigits = (value: number) => String(value).padStart(2, '0');
+
+function FeaturedTours() {
+  const scope = useRef<HTMLElement>(null);
+  const [active, setActive] = useState(0);
+  const goTo = useFeaturedMotion(scope, setActive);
+  const last = featuredTours.length - 1;
+
+  return (
+    <section ref={scope} className="featured" aria-labelledby="featured-title">
+      <div className="featured-backdrop" aria-hidden="true">
+        {featuredTours.map((tour, index) => (
+          <div className="featured-backdrop-layer" key={tour.id} data-featured-bg data-current={index === active}>
+            <picture>
+              <source media="(max-width: 760px)" srcSet={tour.media.backdropSmall} />
+              {/* Not lazy: the hidden layers are clipped away, so lazy loading would only start mid-transition. */}
+              <img src={tour.media.backdrop} alt="" fetchPriority={index === 0 ? 'auto' : 'low'} decoding="async" />
+            </picture>
+          </div>
+        ))}
+        <div className="featured-shade" />
+      </div>
+
+      <div className="shell featured-inner">
+        <div className="featured-copy">
+          <p className="eyebrow"><span className="diamond" /> Inbound tours</p>
+          <h2 id="featured-title">Find your Mongolia.</h2>
+          <div className="featured-details">
+            {featuredTours.map((tour, index) => (
+              <div className="featured-detail" key={tour.id} data-featured-detail data-current={index === active} aria-hidden={index !== active}>
+                <p className="featured-meta">{regions.find((region) => region.id === tour.region)?.name} · {tour.days} days</p>
+                <h3>{tour.name}</h3>
+                <p>{tour.introduction}</p>
+              </div>
+            ))}
+          </div>
+          <div className="featured-actions">
+            <Link className="button button--sky" to={'/tours/' + featuredTours[active].id}>View this tour <ArrowUpRight size={18} aria-hidden="true" /></Link>
+            <Link className="button button--light-outline" to="/tours">View all tours <ArrowUpRight size={17} aria-hidden="true" /></Link>
+          </div>
+        </div>
+
+        <div className="featured-carousel">
+          <div className="featured-stage" onScroll={(event) => {
+            // Only scrolls in the swipeable layout; the pinned layout is driven by the page scroll.
+            const stage = event.currentTarget;
+            const [first, second] = stage.children as HTMLCollectionOf<HTMLElement>;
+            const step = second.offsetLeft - first.offsetLeft;
+            const atEnd = stage.scrollLeft >= stage.scrollWidth - stage.clientWidth - 2;
+            setActive(atEnd ? last : Math.min(last, Math.round(stage.scrollLeft / step)));
+          }}>
+            {featuredTours.map((tour, index) => (
+              <div className="featured-slide" key={tour.id} data-featured-card>
+                <TourCard tour={tour} video={tour.media.video} />
+                <span className="featured-number" aria-hidden="true">{twoDigits(index + 1)}</span>
+              </div>
+            ))}
+          </div>
+          <div className="featured-controls">
+            <span className="featured-count"><strong>{twoDigits(active + 1)}</strong> / {twoDigits(featuredTours.length)}</span>
+            <div className="featured-dots" role="group" aria-label="Featured tours">
+              {featuredTours.map((tour, index) => (
+                <button key={tour.id} type="button" aria-label={tour.name} aria-current={index === active || undefined} onClick={() => goTo(index)} />
+              ))}
+            </div>
+            <span className="featured-line" aria-hidden="true" style={{ '--progress': (active + 1) / featuredTours.length } as CSSProperties}>
+              <span data-featured-progress />
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function DestinationPicker() {
   const [selected, setSelected] = useState(0);
   const picker = useRef<HTMLDivElement>(null);
@@ -135,50 +228,15 @@ function DestinationPicker() {
   );
 }
 
-// Positions (in %) and twinkle delays for the stars scattered across the New Year panel.
-const newYearStars = [
-  [6, 18, 0], [17, 72, 1.4], [29, 9, 2.6], [41, 84, .7], [47, 30, 2], [58, 12, 3.1],
-  [66, 64, 1.1], [74, 22, 2.3], [83, 80, .4], [91, 40, 1.8], [96, 10, 2.9], [12, 46, 3.4],
-] as const;
-
-// Snowflakes spread with fixed steps so the layout is identical on every render.
-const snowflakes = Array.from({ length: 42 }, (_, i) => ({
+// A light snowfall, spread with fixed steps so the layout is identical on every render.
+const snowflakes = Array.from({ length: 26 }, (_, i) => ({
   x: (i * 37 + 11) % 100,
   y: (i * 53 + 7) % 100,
-  size: 3 + ((i * 7) % 5),
-  duration: 8 + ((i * 13) % 9),
+  size: 2 + ((i * 7) % 4),
+  duration: 10 + ((i * 13) % 9),
   delay: -((i * 29) % 17),
   drift: ((i * 17) % 50) - 25,
 }));
-
-// Ornaments on the fir tree: [cx, cy, radius, twinkle delay in seconds].
-const treeLights = [
-  [80, 50, 3.4, 0], [66, 74, 3, 1.2], [95, 82, 3.6, .5], [57, 106, 3.4, 2], [82, 113, 3, .9],
-  [108, 122, 3.6, 1.6], [44, 151, 3.6, .3], [70, 158, 3.2, 2.4], [97, 162, 3.6, 1.1], [124, 172, 3.4, .7],
-] as const;
-
-function FirTree() {
-  return (
-    <svg className="fir-tree" viewBox="0 0 160 222" aria-hidden="true">
-      <defs>
-        <linearGradient id="fir-tier" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#9fd2f4" />
-          <stop offset=".55" stopColor="#5aa8e4" />
-          <stop offset="1" stopColor="#2f78b8" />
-        </linearGradient>
-      </defs>
-      <rect x="72" y="190" width="16" height="26" rx="3" fill="#2f5f8a" />
-      <path d="M80 72 L150 194 Q80 208 10 194 Z" fill="url(#fir-tier)" />
-      <path d="M80 44 L132 142 Q80 154 28 142 Z" fill="url(#fir-tier)" />
-      <path d="M80 18 L114 94 Q80 104 46 94 Z" fill="url(#fir-tier)" />
-      <path className="fir-garland" d="M54 88 Q84 102 108 86 M38 136 Q82 156 124 134 M22 186 Q84 206 140 184" />
-      {treeLights.map(([cx, cy, r, delay]) => (
-        <circle className="fir-light" key={cx + '-' + cy} cx={cx} cy={cy} r={r} style={{ animationDelay: delay + 's' }} />
-      ))}
-      <path className="fir-star" d="M80 1 L84.4 11.2 L95.2 11.9 L86.9 18.8 L89.4 29.4 L80 23.6 L70.6 29.4 L73.1 18.8 L64.8 11.9 L75.6 11.2 Z" />
-    </svg>
-  );
-}
 
 function newYearCountdown(now = new Date()) {
   const year = now.getFullYear() + 1;
@@ -188,16 +246,12 @@ function newYearCountdown(now = new Date()) {
 
 function NewYearGift() {
   const { year, days } = newYearCountdown();
-  const featuredGift = giftTours.find((tour) => tour.id === 'khuvsgul-lake-escape')!;
+  const frontGift = giftTours.find((tour) => tour.id === 'khuvsgul-lake-escape')!;
+  const backGift = giftTours.find((tour) => tour.id === 'gobi-desert-odyssey')!;
 
   return (
     <section className="shell new-year section-space" id="new-year-gift" aria-labelledby="new-year-title" data-scroll-section>
       <div className="new-year-panel" data-reveal>
-        <div className="new-year-sky" aria-hidden="true">
-          {newYearStars.map(([x, y, delay]) => (
-            <span key={x + '-' + y} style={{ '--x': x + '%', '--y': y + '%', '--delay': delay + 's' } as CSSProperties} />
-          ))}
-        </div>
         <div className="new-year-snow" aria-hidden="true">
           {snowflakes.map((flake, index) => (
             <span key={index} style={{
@@ -206,36 +260,41 @@ function NewYearGift() {
             } as CSSProperties} />
           ))}
         </div>
-        <span className="brand-crop new-year-cloud" aria-hidden="true"><img src="/cirrus-logo.webp" alt="" /></span>
 
         <div className="new-year-copy">
           <p className="eyebrow"><Gift size={16} aria-hidden="true" /> New Year {year} · Gift a journey</p>
-          <h2 id="new-year-title">Give Mongolia<br />this New Year.</h2>
+          <h2 id="new-year-title">Give Mongolia this New Year.</h2>
           <p>Wrap up a night in a ger, the blue of Khövsgöl or the dunes of the Gobi for someone you love. Choose a journey and share the trip brief before the clock strikes twelve.</p>
           <div className="new-year-actions">
             <Link className="button button--sky" to="/gift"><Gift size={18} aria-hidden="true" /> Gift a journey</Link>
             {days <= 62 && (
-              <p className="new-year-countdown"><strong>{days}</strong> {days === 1 ? 'day' : 'days'} until {year}</p>
+              <p className="new-year-countdown"><strong>{days}</strong><span>{days === 1 ? 'day' : 'days'} until {year}</span></p>
             )}
           </div>
         </div>
 
         <div className="new-year-gift">
-          <div className="gift-scene" aria-hidden="true">
-            <FirTree />
-            <div className="gift-box">
-              <PhotoImage photo={featuredGift.photo} decorative />
-              <span className="gift-ribbon" />
-              <span className="gift-bow"><i /></span>
-              <span className="gift-tag">For you<small>{featuredGift.name}</small></span>
+          {/* Two gift cards fanned out; the front one is wrapped with a ribbon. */}
+          <div className="gift-cards" aria-hidden="true">
+            <div className="gift-card gift-card--back" data-gift-card="back">
+              <PhotoImage photo={backGift.photo} decorative />
+            </div>
+            <div className="gift-card gift-card--front" data-gift-card="front">
+              <PhotoImage photo={frontGift.photo} decorative />
+              <span className="gift-card-ribbon" />
+              <div className="gift-card-copy">
+                <span className="gift-card-brand">Gift journey</span>
+                <strong>{frontGift.name}</strong>
+                <span>{frontGift.days} days · For someone special</span>
+              </div>
             </div>
           </div>
           <ul className="new-year-ideas" aria-label="Gift ideas">
             {giftTours.map((tour) => (
               <li key={tour.id}>
                 <Link to={'/plan?gift=yes&tour=' + tour.id}>
-                  <span className="new-year-days">{tour.days} days</span>
-                  <span className="new-year-name">{tour.name}</span>
+                  <PhotoImage className="new-year-thumb" photo={tour.photo} decorative />
+                  <span className="new-year-name">{tour.name}<small>{tour.days} days · {regions.find((region) => region.id === tour.region)?.name}</small></span>
                   <ArrowUpRight size={18} aria-hidden="true" />
                 </Link>
               </li>
@@ -258,16 +317,7 @@ export default function Home() {
       <Header home />
       <main id="main">
         <Hero />
-        <section className="shell featured section-space" aria-labelledby="featured-title" data-scroll-section>
-          <div className="section-rule" data-section-rule />
-          <div className="section-heading" data-reveal>
-            <div><p className="eyebrow"><span className="diamond" /> Inbound tours</p><h2 id="featured-title">Find your Mongolia.</h2></div>
-            <Link className="button button--outline" to="/tours">View all tours <ArrowUpRight size={17} aria-hidden="true" /></Link>
-          </div>
-          <div className="featured-grid">
-            {tours.slice(0, 3).map((tour) => <TourCard key={tour.id} tour={tour} />)}
-          </div>
-        </section>
+        <FeaturedTours />
         <NewYearGift />
         <section className="stories section-space" id="stories" aria-labelledby="stories-title" data-scroll-section>
           <div className="shell">

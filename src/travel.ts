@@ -16,6 +16,8 @@ export const photos = {
   lakeShore: { file: 'khuvsgul-shore', alt: 'Trees along the stony shore of Lake Khövsgöl' },
   moron: { file: 'moron-market', alt: 'Shops and market stalls in central Mörön' },
   turtleRock: { file: 'terelj-turtle-rock', alt: 'Turtle Rock rising against the sky in Gorkhi-Terelj National Park' },
+  iceCave: { file: 'ice-cave', alt: 'Looking out from a blue ice cave towards a rocky mountainside' },
+  iceGrotto: { file: 'ice-grotto', alt: 'Icicles hanging over a frozen lake, with two vans parked on the ice' },
 };
 
 export type Photo = (typeof photos)[keyof typeof photos];
@@ -118,6 +120,16 @@ export const tours: Tour[] = [
       { days: 'Days 1–3', title: 'Naadam in Ulaanbaatar', place: 'Naadam horse races', photo: photos.naadam, description: 'Build your stay around the festival programme, with time for the arena events and the horse races out on the steppe.' },
       { days: 'Days 4–5', title: 'Kharkhorin and Erdene Zuu', place: 'Erdene Zuu, Kharkhorin', photo: photos.monastery, description: 'Follow the road to the area of the former Mongol Empire capital and visit the grounds of Erdene Zuu monastery.' },
       { days: 'Day 6', title: 'Return to the capital', place: 'Ulaanbaatar', photo: photos.ulaanbaatar, description: 'Cross the central steppe back to Ulaanbaatar.' },
+    ],
+  },  {
+    id: 'khuvsgul-ice-caves', name: 'Khövsgöl on Ice', region: 'khuvsgul', days: 5,
+    seasons: ['winter'], timing: 'Midwinter to early March, while the ice holds', type: 'Winter and ice',
+    photo: photos.iceCave,
+    introduction: 'See Lake Khövsgöl after it freezes solid. Cross the ice with a local driver to grottoes hung with icicles, then come back to a warm stove at the end of each day.',
+    itinerary: [
+      { days: 'Days 1–2', title: 'North to the frozen lake', place: 'Mörön', photo: photos.moron, description: 'Travel from Ulaanbaatar to Mörön, then continue north to Khatgal on the southern shore of the lake.' },
+      { days: 'Days 3–4', title: 'Ice grottoes and blue ice', place: 'Frozen Lake Khövsgöl', photo: photos.iceGrotto, description: 'Head out onto the ice with an experienced driver when conditions allow, stopping at icicle-hung grottoes and fields of clear, cracked ice along the shore.' },
+      { days: 'Day 5', title: 'Back to the capital', place: 'Ulaanbaatar', photo: photos.ulaanbaatar, description: 'Leave the lake behind and return via Mörön to Ulaanbaatar.' },
     ],
   },
 ];

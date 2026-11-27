@@ -118,7 +118,8 @@ export function PhotoImage({ photo, className, decorative = false, eager = false
   return <img className={className} src={photoUrl(photo)} alt={decorative ? '' : photo.alt} loading={eager ? 'eager' : 'lazy'} decoding="async" />;
 }
 
-export function TourCard({ tour }: { tour: (typeof tours)[number] }) {
+/** A tour tile. Pass `video` to play a silent looping clip in place of the tour photo. */
+export function TourCard({ tour, video }: { tour: (typeof tours)[number]; video?: LoopingVideoMedia }) {
   const navigate = useNavigate();
   const region = regions.find((entry) => entry.id === tour.region);
   const path = '/tours/' + tour.id;
@@ -131,7 +132,7 @@ export function TourCard({ tour }: { tour: (typeof tours)[number] }) {
         event.preventDefault();
         navigate(path, { state: { tourCard: origin } });
       }}>
-        <PhotoImage photo={tour.photo} decorative />
+        {video ? <LoopingVideo media={video} className="tour-card-video" /> : <PhotoImage photo={tour.photo} decorative />}
         <div className="tour-card-shade" />
         <span className="tour-duration">{tour.days} days</span>
         <div className="tour-card-copy">

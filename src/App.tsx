@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router';
+import BackgroundMusic from './BackgroundMusic';
 import Home from './Home';
 import { RoutePosition } from './Site';
 import { CreditsPage, GiftPage, NotFoundPage, PlannerPage, TourDetailPage, ToursPage } from './TravelPages';
@@ -7,6 +8,7 @@ export default function App() {
   return (
     <>
       <RoutePosition />
+      <BackgroundMusic />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/tours" element={<ToursPage />} />
