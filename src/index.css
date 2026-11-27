@@ -287,7 +287,8 @@ img { display: block; max-width: 100%; }
   .featured-actions { gap: 8px; margin-top: clamp(12px, 2.2svh, 24px); }
   .featured-actions .button { min-height: 42px; padding-inline: 15px; font-size: .84rem; }
   .featured-carousel { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr) auto; gap: clamp(10px, 1.8svh, 18px); }
-  .featured-stage { width: min(80%, 420px); height: 100%; margin: 0; padding: 0; }
+  /* Reels frame: cards slide up through it from below (featuredCardPlace in motion.ts). */
+  .featured-stage { width: 100%; max-width: 520px; height: 100%; margin: 0 auto; padding: 0; overflow: hidden; border-radius: 19px; isolation: isolate; box-shadow: 0 34px 60px -30px #020a14e6; }
   .featured-number { top: 8px; right: 12px; font-size: clamp(2rem, 9vw, 3.4rem); }
   /* Clear the fixed music toggle in the bottom-left corner. */
   .featured-controls { padding-left: max(0px, 96px - var(--gutter)); }

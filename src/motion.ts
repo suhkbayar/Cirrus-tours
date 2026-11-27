@@ -54,13 +54,18 @@ export function useDestinationMotion(scope: RefObject<HTMLDivElement | null>, se
 }
 
 const hiddenRight = 'inset(0% 0% 0% 100%)';
+const hiddenBelow = 'inset(100% 0% 0% 0%)';
 
-// Where a featured card sits relative to the active one: 0 is active, positive offsets wait off
-// to the right. On wide screens the card just passed (-1) stays tucked behind on the left; on
-// narrow screens there is no room for it, so passed cards slide out to the left and fade.
+// Where a featured card sits relative to the active one: 0 is active. On wide screens later cards
+// wait off to the right and the card just passed (-1) stays tucked behind on the left. On narrow
+// screens the cards run like reels: later cards wait below the frame and slide up over the active
+// one, which sinks back, shrinks and darkens underneath.
 function featuredCardPlace(offset: number, compact: boolean): gsap.TweenVars {
-  if (offset >= 0) return { xPercent: offset * (compact ? 106 : 112), scale: offset ? 0.9 : 1, autoAlpha: 1, '--dim': offset ? 0.3 : 0 };
-  if (compact) return { xPercent: -64, scale: 0.84, autoAlpha: 0, '--dim': 0.6 };
+  if (compact) {
+    if (offset >= 0) return { yPercent: offset * 104, scale: 1, autoAlpha: 1, '--dim': offset ? 0.25 : 0 };
+    return { yPercent: -8, scale: 0.88, autoAlpha: offset === -1 ? 1 : 0, '--dim': 0.7 };
+  }
+  if (offset >= 0) return { xPercent: offset * 112, scale: offset ? 0.9 : 1, autoAlpha: 1, '--dim': offset ? 0.3 : 0 };
   if (offset === -1) return { xPercent: -38, scale: 0.78, autoAlpha: 1, '--dim': 0.55 };
   return { xPercent: -56, scale: 0.62, autoAlpha: 0, '--dim': 0.75 };
 }
@@ -70,7 +75,18 @@ function featuredCardPlace(offset: number, compact: boolean): gsap.TweenVars {
 const featuredPinned = '(prefers-reduced-motion: no-preference) and (min-height: 560px)';
 
 // How far the page scrolls (in viewport heights) to move from one featured card to the next.
+// On narrow screens one ordinary swipe should be enough, like flicking to the next reel.
 const featuredScrollPerCard = 1.6;
+const featuredScrollPerCardCompact = 0.7;
+
+// Snaps a progress value to a card in the scroll direction once it has moved past `threshold` of a step.
+function reelSnap(value: number, steps: number, direction: number, threshold = 0.2) {
+  const position = value * steps;
+  const card = Math.floor(position + 1e-6);
+  const moved = position - card;
+  const target = direction >= 0 ? (moved > threshold ? card + 1 : card) : (moved < 1 - threshold ? card : card + 1);
+  return Math.min(steps, Math.max(0, target)) / steps;
+}
 
 /**
  * Pins the featured tours section and turns the page scroll into a card carousel: each step
@@ -95,9 +111,12 @@ export function useFeaturedMotion(scope: RefObject<HTMLElement | null>, setActiv
       if (!context.conditions?.pinned) return;
       const compact = Boolean(context.conditions.compact);
       const place = (offset: number) => featuredCardPlace(offset, compact);
+      const perCard = compact ? featuredScrollPerCardCompact : featuredScrollPerCard;
+      // Backdrops wipe in from the side the next card arrives from.
+      const drift = compact ? 'yPercent' : 'xPercent';
 
-      slides.forEach((slide, index) => gsap.set(slide, { zIndex: index + 1, transformOrigin: '0% 50%', ...place(index) }));
-      gsap.set(layers.slice(1), { clipPath: hiddenRight });
+      slides.forEach((slide, index) => gsap.set(slide, { zIndex: index + 1, transformOrigin: compact ? '50% 0%' : '0% 50%', ...place(index) }));
+      gsap.set(layers.slice(1), { clipPath: compact ? hiddenBelow : hiddenRight });
       gsap.set(details.slice(1), { autoAlpha: 0, y: 28 });
 
       const timeline = gsap.timeline({ defaults: { duration: 1, ease: 'power2.inOut' } })
@@ -108,8 +127,8 @@ export function useFeaturedMotion(scope: RefObject<HTMLElement | null>, setActiv
         slides.forEach((slide, index) => timeline.to(slide, place(index - next), step));
         timeline
           .to(layers[next], { clipPath: fullFrame }, step)
-          .fromTo(layers[next].querySelector('img'), { scale: 1.18, xPercent: 5 }, { scale: 1, xPercent: 0, ease: 'power2.out' }, step)
-          .to(layers[step].querySelector('img'), { scale: 1.08, xPercent: -4, ease: 'power1.in' }, step)
+          .fromTo(layers[next].querySelector('img'), { scale: 1.18, [drift]: 5 }, { scale: 1, [drift]: 0, ease: 'power2.out' }, step)
+          .to(layers[step].querySelector('img'), { scale: 1.08, [drift]: -4, ease: 'power1.in' }, step)
           .to(details[step], { autoAlpha: 0, y: -28, duration: 0.4, ease: 'power2.in' }, step)
           .to(details[next], { autoAlpha: 1, y: 0, duration: 0.45, ease: 'power2.out' }, step + 0.5);
       }
@@ -118,15 +137,20 @@ export function useFeaturedMotion(scope: RefObject<HTMLElement | null>, setActiv
         animation: timeline,
         trigger: section,
         start: 'top top',
-        end: () => '+=' + Math.round(window.innerHeight * steps * featuredScrollPerCard),
+        end: () => '+=' + Math.round(window.innerHeight * steps * perCard),
         pin: true,
-        scrub: 0.6,
+        scrub: compact ? 0.35 : 0.6,
         anticipatePin: 1,
         refreshPriority: 1,
         invalidateOnRefresh: true,
-        // Snap to the nearest card. Not directional (GSAP's default), which jumps to the next card after
-        // any small scroll, and no inertia, which lets a quick flick skip a card.
-        snap: { snapTo: 1 / steps, directional: false, inertia: false, duration: { min: 0.3, max: 0.9 }, delay: 0.1, ease: 'power2.inOut' },
+        // No inertia, which lets a quick flick skip a card. On wide screens snap to the nearest card,
+        // not directionally (GSAP's default), which jumps to the next card after any small wheel turn.
+        // On touch screens a swipe is short, so nearest-card snapping pulled it back to the same card
+        // and the page felt stuck: there, a swipe past a fifth of a step moves on one card, like reels.
+        // The small threshold keeps the leftover momentum of scrolling into the section from skipping card 1.
+        snap: compact
+          ? { snapTo: (value, self) => reelSnap(value, steps, self?.direction ?? 1), inertia: false, duration: { min: 0.25, max: 0.55 }, delay: 0.05, ease: 'power2.out' }
+          : { snapTo: 1 / steps, directional: false, inertia: false, duration: { min: 0.3, max: 0.9 }, delay: 0.1, ease: 'power2.inOut' },
         onUpdate: (self) => setActive(Math.round(self.progress * steps)),
       });
 
