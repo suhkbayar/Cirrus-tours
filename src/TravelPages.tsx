@@ -1,5 +1,5 @@
-import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Clipboard, Download, Gift, MapPin, Maximize2, Timer } from 'lucide-react';
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Gift, MapPin, Maximize2, Timer } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { TourFilters } from './Home';
 import ItineraryGallery from './ItineraryGallery';
@@ -8,7 +8,7 @@ import { useItineraryMotion, useItineraryPhotoMotion } from './motion';
 import { useTourHeroMotion } from './tour-transition';
 import { giftTours, lengths, photos, readFilters, regions, tours, type ItineraryStop } from './travel';
 
-function Page({ title, children }: { title: string; children: ReactNode }) {
+export function Page({ title, children }: { title: string; children: ReactNode }) {
   useEffect(() => {
     const originalTitle = document.title;
     document.title = title + ' | Cirrus Tours';
@@ -170,114 +170,6 @@ export function TourDetailPage() {
       {gallery?.tourId === tour.id && (
         <ItineraryGallery stops={tour.itinerary} start={gallery.index} opener={gallery.opener} onClose={() => setGallery(null)} />
       )}
-    </Page>
-  );
-}
-
-export function PlannerPage() {
-  const [query] = useSearchParams();
-  return <Planner key={query.toString()} query={query} />;
-}
-
-function Planner({ query }: { query: URLSearchParams }) {
-  const startingTour = tours.find((tour) => tour.id === query.get('tour'));
-  const [direction, setDirection] = useState(query.get('direction') === 'outbound' ? 'outbound' : 'inbound');
-  const [draft, setDraft] = useState('');
-  const [status, setStatus] = useState('');
-  const gift = query.get('gift') === 'yes';
-  const email = import.meta.env.VITE_INQUIRY_EMAIL?.trim();
-
-  function createDraft(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const values = new FormData(event.currentTarget);
-    const tour = tours.find((item) => item.id === values.get('tour'));
-    const fields = [
-      'Cirrus Tours — ' + (gift ? 'gift journey brief' : 'travel brief'),
-      'Trip: ' + (direction === 'inbound' ? 'Explore Mongolia' : 'Outbound from Mongolia'),
-      tour && 'Itinerary: ' + tour.name,
-      values.get('destination') && 'Destination: ' + values.get('destination'),
-      'Travel dates: ' + values.get('dates'),
-      'Travellers: ' + values.get('travellers'),
-      values.get('details') && 'Interests and notes: ' + values.get('details'),
-    ];
-    setDraft(fields.filter(Boolean).join('\n'));
-    setStatus('Your trip brief is ready.');
-  }
-
-  async function copyDraft() {
-    try {
-      await navigator.clipboard.writeText(draft);
-      setStatus('Trip brief copied.');
-    } catch {
-      setStatus('Select the text below to copy it, or download the brief.');
-    }
-  }
-
-  function downloadDraft() {
-    const url = URL.createObjectURL(new Blob([draft], { type: 'text/plain;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'cirrus-tours-trip-brief.txt';
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-
-  return (
-    <Page title={gift ? 'Plan a gift journey' : 'Plan a trip'}>
-      <section className="inner-hero">
-        <div className="shell">
-          <p className="eyebrow"><span className="diamond" /> {gift ? 'Gift a journey' : 'Trip planner'}</p>
-          <h1>{gift ? 'Give them Mongolia.' : 'Make it your trip.'}</h1>
-          <p>Put your ideas into a trip brief you can save and share.</p>
-        </div>
-      </section>
-      <div className="shell planner-layout">
-        <form className="planner-form" onSubmit={createDraft} onChange={() => { setDraft(''); setStatus(''); }}>
-          <label>Trip direction
-            <select value={direction} onChange={(event) => setDirection(event.target.value)}>
-              <option value="inbound">Explore Mongolia</option>
-              <option value="outbound">Outbound from Mongolia</option>
-            </select>
-          </label>
-          {direction === 'outbound' ? (
-            <label>Where would you like to go?<input name="destination" type="text" placeholder="Country or city" required maxLength={100} /></label>
-          ) : (
-            <label>Itinerary
-              <select name="tour" defaultValue={startingTour?.id ?? ''}>
-                <option value="">Build a custom itinerary</option>
-                {tours.map((tour) => <option key={tour.id} value={tour.id}>{tour.name}</option>)}
-              </select>
-            </label>
-          )}
-          <div className="planner-row">
-            <label>Approximate travel dates<input name="dates" type="text" placeholder="e.g. July next year" required maxLength={100} /></label>
-            <label>Travellers<input name="travellers" type="number" min="1" max="100" defaultValue="2" required /></label>
-          </div>
-          <label>Interests and notes<textarea name="details" placeholder="What would you love to see or do?" rows={4} maxLength={2000} /></label>
-          <button className="button button--blue" type="submit">Create trip brief <ArrowRight size={18} aria-hidden="true" /></button>
-        </form>
-        <aside className="planner-aside">
-          <PhotoImage photo={startingTour?.photo ?? photos.sunset} />
-          <div>
-            <h2>{startingTour?.name ?? 'Start with what excites you.'}</h2>
-            <p>{startingTour?.introduction ?? 'A first night in a ger, sunrise over the dunes, or a new country you’ve been thinking about for years.'}</p>
-          </div>
-        </aside>
-        {draft && (
-          <section className="brief-panel" aria-labelledby="brief-heading">
-            <div>
-              <h2 id="brief-heading">Your trip brief</h2>
-              <p role="status">{status}</p>
-            </div>
-            <textarea aria-label="Travel brief" value={draft} readOnly rows={7} />
-            <div className="brief-actions">
-              <button type="button" className="button button--blue" onClick={downloadDraft}><Download size={18} aria-hidden="true" /> Download brief</button>
-              <button type="button" className="button button--outline" onClick={copyDraft}><Clipboard size={18} aria-hidden="true" /> Copy brief</button>
-              {email && <a className="button button--outline" href={'mailto:' + email + '?subject=' + encodeURIComponent('Cirrus Tours trip enquiry') + '&body=' + encodeURIComponent(draft)}>Open email draft <ArrowUpRight size={17} aria-hidden="true" /></a>}
-            </div>
-          </section>
-        )}
-      </div>
     </Page>
   );
 }

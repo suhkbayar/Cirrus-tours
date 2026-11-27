@@ -25,9 +25,12 @@ export function RoutePosition() {
   return null;
 }
 
-const brandImage = '/cirrus-logo.webp';
+const brandImageLight = '/cirrus-logo.webp';
+/** Same artwork with a navy "CIRRUS" and brand-blue "TOURS", for light backgrounds. */
+const brandImageDark = '/cirrus-logo-dark.webp';
 
-export function Brand({ stacked = false, linked = true }: { stacked?: boolean; linked?: boolean }) {
+export function Brand({ stacked = false, linked = true, onLight = false }: { stacked?: boolean; linked?: boolean; onLight?: boolean }) {
+  const brandImage = onLight ? brandImageDark : brandImageLight;
   const artwork = (
     <>
       {stacked ? (
@@ -56,7 +59,7 @@ export function Header({ home = false }: { home?: boolean }) {
   return (
     <header className={'site-header' + (home ? ' site-header--hero' : '')}>
       <div className="shell header-inner">
-        <Brand />
+        <Brand onLight={!home} />
         <button type="button" className="menu-toggle" aria-expanded={open} aria-controls="main-navigation" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(!open)}>
           {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
         </button>
@@ -162,14 +165,27 @@ const calloutMedia: LoopingVideoMedia = {
  * is skipped for reduced motion and paused while the video is off screen. `eager` is for videos that are
  * visible on load (the hero): the poster is fetched with high priority and the video starts right away.
  */
-export function LoopingVideo({ media, className, eager = false, ...rest }: {
+/**
+ * A muted looping clip over its poster, played only while on screen. `active` further gates it:
+ * a reel feed passes false for every clip but the one in view, so off-screen reels never play.
+ */
+export function LoopingVideo({ media, className, eager = false, active, ...rest }: {
   media: LoopingVideoMedia;
   className: string;
   eager?: boolean;
+  active?: boolean;
   [data: `data-${string}`]: string | boolean | undefined;
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
+  const allowed = useRef(active);
+  const resync = useRef(() => {});
+
+  // Declared before the setup effect so on mount it runs first, while resync is still a no-op.
+  useEffect(() => {
+    allowed.current = active;
+    resync.current();
+  }, [active]);
 
   useEffect(() => {
     const element = video.current;
@@ -180,7 +196,7 @@ export function LoopingVideo({ media, className, eager = false, ...rest }: {
     element.muted = true;
 
     const sync = () => {
-      if (reducedMotion.matches || !visible) {
+      if (reducedMotion.matches || !visible || allowed.current === false) {
         element.pause();
         return;
       }
@@ -197,12 +213,14 @@ export function LoopingVideo({ media, className, eager = false, ...rest }: {
     }, { rootMargin: '200px 0px' });
     observer.observe(element);
     sync();
+    resync.current = sync;
     reducedMotion.addEventListener('change', sync);
     smallScreen.addEventListener('change', sync);
     return () => {
       observer.disconnect();
       reducedMotion.removeEventListener('change', sync);
       smallScreen.removeEventListener('change', sync);
+      resync.current = () => {};
       element.pause();
     };
   }, [eager, media]);

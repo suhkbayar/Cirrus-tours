@@ -54,17 +54,10 @@ export function useDestinationMotion(scope: RefObject<HTMLDivElement | null>, se
 }
 
 const hiddenRight = 'inset(0% 0% 0% 100%)';
-const hiddenBelow = 'inset(100% 0% 0% 0%)';
 
-// Where a featured card sits relative to the active one: 0 is active. On wide screens later cards
-// wait off to the right and the card just passed (-1) stays tucked behind on the left. On narrow
-// screens the cards run like reels: later cards wait below the frame and slide up over the active
-// one, which sinks back, shrinks and darkens underneath.
-function featuredCardPlace(offset: number, compact: boolean): gsap.TweenVars {
-  if (compact) {
-    if (offset >= 0) return { yPercent: offset * 104, scale: 1, autoAlpha: 1, '--dim': offset ? 0.25 : 0 };
-    return { yPercent: -8, scale: 0.88, autoAlpha: offset === -1 ? 1 : 0, '--dim': 0.7 };
-  }
+// Where a featured card sits relative to the active one: 0 is active. Later cards wait off to the
+// right and the card just passed (-1) stays tucked behind on the left. (Phones get FeaturedReels.)
+function featuredCardPlace(offset: number): gsap.TweenVars {
   if (offset >= 0) return { xPercent: offset * 112, scale: offset ? 0.9 : 1, autoAlpha: 1, '--dim': offset ? 0.3 : 0 };
   if (offset === -1) return { xPercent: -38, scale: 0.78, autoAlpha: 1, '--dim': 0.55 };
   return { xPercent: -56, scale: 0.62, autoAlpha: 0, '--dim': 0.75 };
@@ -74,18 +67,13 @@ function featuredCardPlace(offset: number, compact: boolean): gsap.TweenVars {
 // reduced motion get the swipeable card row instead.
 const featuredPinned = '(prefers-reduced-motion: no-preference) and (min-height: 560px)';
 
-// How far the page scrolls (in viewport heights) to move from one featured card to the next on wide screens.
+// How far the page scrolls (in viewport heights) to move from one featured card to the next.
 const featuredScrollPerCard = 1.6;
 
 /**
- * Turns the page scroll through the featured tours section into a card carousel: each step moves
- * the cards on, wipes in the next backdrop photo and swaps the tour copy.
- *
- * Wide screens: GSAP pins the section and snaps to the nearest card.
- * Narrow (touch) screens: the cards run like reels. Pinning and JS snapping fought the browser's
- * own momentum scrolling there, so the section is held natively with CSS `position: sticky`, each
- * card moves 1:1 with the finger (a step is exactly one card height) and the browser's own
- * `scroll-snap` settles it on a card (see `.featured-snap` in index.css).
+ * Turns the page scroll through the featured tours section into a card carousel: GSAP pins the
+ * section, each step moves the cards on, wipes in the next backdrop photo and swaps the tour copy,
+ * and the scroll snaps to the nearest card. Wide screens only; phones get FeaturedReels instead.
  *
  * Returns a function that jumps to a card, by scrolling the page or, in the swipeable row, the row.
  */
@@ -99,41 +87,25 @@ export function useFeaturedMotion(scope: RefObject<HTMLElement | null>, setActiv
     const layers = within<HTMLElement>('[data-featured-bg]');
     const details = within<HTMLElement>('[data-featured-detail]');
     const progress = within<HTMLElement>('[data-featured-progress]')[0];
-    const stage = within<HTMLElement>('.featured-stage')[0];
     const steps = slides.length - 1;
-    if (!section || !stage || steps < 1) return;
+    if (!section || steps < 1) return;
 
     const media = gsap.matchMedia();
-    media.add({ pinned: featuredPinned, compact: '(max-width: 900px)' }, (context) => {
-      if (!context.conditions?.pinned) return;
-      const compact = Boolean(context.conditions.compact);
-      const place = (offset: number) => featuredCardPlace(offset, compact);
-      // Backdrops wipe in from the side the next card arrives from.
-      const drift = compact ? 'yPercent' : 'xPercent';
-
-      // Reels: one step of scroll is one card height, which sizes the sticky section and places the
-      // snap points. Measured before ScrollTrigger measures, so both agree.
-      const measureStep = () => section.style.setProperty('--reel-step', stage.offsetHeight + 'px');
-      if (compact) {
-        measureStep();
-        ScrollTrigger.addEventListener('refreshInit', measureStep);
-      }
-
-      slides.forEach((slide, index) => gsap.set(slide, { zIndex: index + 1, transformOrigin: compact ? '50% 0%' : '0% 50%', ...place(index) }));
-      gsap.set(layers.slice(1), { clipPath: compact ? hiddenBelow : hiddenRight });
+    media.add(featuredPinned, () => {
+      slides.forEach((slide, index) => gsap.set(slide, { zIndex: index + 1, transformOrigin: '0% 50%', ...featuredCardPlace(index) }));
+      gsap.set(layers.slice(1), { clipPath: hiddenRight });
       gsap.set(details.slice(1), { autoAlpha: 0, y: 28 });
 
-      // Linear on touch screens so the incoming card tracks the finger.
-      const timeline = gsap.timeline({ defaults: { duration: 1, ease: compact ? 'none' : 'power2.inOut' } })
+      const timeline = gsap.timeline({ defaults: { duration: 1, ease: 'power2.inOut' } })
         .fromTo(progress, { scaleX: 1 / slides.length }, { scaleX: 1, duration: steps, ease: 'none' }, 0);
 
       for (let step = 0; step < steps; step++) {
         const next = step + 1;
-        slides.forEach((slide, index) => timeline.to(slide, place(index - next), step));
+        slides.forEach((slide, index) => timeline.to(slide, featuredCardPlace(index - next), step));
         timeline
           .to(layers[next], { clipPath: fullFrame }, step)
-          .fromTo(layers[next].querySelector('img'), { scale: 1.18, [drift]: 5 }, { scale: 1, [drift]: 0, ease: 'power2.out' }, step)
-          .to(layers[step].querySelector('img'), { scale: 1.08, [drift]: -4, ease: 'power1.in' }, step)
+          .fromTo(layers[next].querySelector('img'), { scale: 1.18, xPercent: 5 }, { scale: 1, xPercent: 0, ease: 'power2.out' }, step)
+          .to(layers[step].querySelector('img'), { scale: 1.08, xPercent: -4, ease: 'power1.in' }, step)
           .to(details[step], { autoAlpha: 0, y: -28, duration: 0.4, ease: 'power2.in' }, step)
           .to(details[next], { autoAlpha: 1, y: 0, duration: 0.45, ease: 'power2.out' }, step + 0.5);
       }
@@ -142,25 +114,19 @@ export function useFeaturedMotion(scope: RefObject<HTMLElement | null>, setActiv
         animation: timeline,
         trigger: section,
         start: 'top top',
-        end: () => '+=' + (compact ? steps * stage.offsetHeight : Math.round(window.innerHeight * steps * featuredScrollPerCard)),
-        pin: !compact,
-        scrub: compact ? true : 0.6,
-        anticipatePin: compact ? 0 : 1,
+        end: () => '+=' + Math.round(window.innerHeight * steps * featuredScrollPerCard),
+        pin: true,
+        scrub: 0.6,
+        anticipatePin: 1,
         refreshPriority: 1,
         invalidateOnRefresh: true,
         // Snap to the nearest card. Not directional (GSAP's default), which jumps to the next card after
         // any small wheel turn, and no inertia, which lets a quick flick skip a card.
-        snap: compact ? undefined : { snapTo: 1 / steps, directional: false, inertia: false, duration: { min: 0.3, max: 0.9 }, delay: 0.1, ease: 'power2.inOut' },
+        snap: { snapTo: 1 / steps, directional: false, inertia: false, duration: { min: 0.3, max: 0.9 }, delay: 0.1, ease: 'power2.inOut' },
         onUpdate: (self) => setActive(Math.round(self.progress * steps)),
       });
 
-      return () => {
-        pin.current = undefined;
-        if (compact) {
-          ScrollTrigger.removeEventListener('refreshInit', measureStep);
-          section.style.removeProperty('--reel-step');
-        }
-      };
+      return () => { pin.current = undefined; };
     });
 
     return () => media.revert();
@@ -190,11 +156,14 @@ const bleedFrame = 'inset(0% 0% 0% 0% round 0px)';
  * inner elements are animated, so the positions the other ScrollTriggers measure stay put.
  */
 function sectionTransitions(within: (selector: string) => HTMLElement[], hero: HTMLElement | undefined) {
-  const featured = within('.featured')[0];
+  // Wide screens render `.featured`, phones `.reels` (see FeaturedReels in Home.tsx).
+  const featured = within('.featured, .reels')[0];
 
   // Hero → featured: the hero holds still and drifts back while the featured section slides over it,
-  // its backdrop opening out from a rounded panel to the full screen.
+  // its backdrop (the whole section, for reels) opening out from a rounded panel to the full screen.
   if (hero && featured) {
+    const frame = featured.querySelector('.featured-backdrop') ?? featured;
+    const content = featured.querySelector('.featured-inner');
     gsap.timeline({
       defaults: { ease: 'none' },
       scrollTrigger: {
@@ -211,21 +180,24 @@ function sectionTransitions(within: (selector: string) => HTMLElement[], hero: H
       .to(hero.querySelector('[data-hero-photo]'), { scale: 1.12 }, 0)
       .to(hero.querySelector('.hero-inner'), { yPercent: -10, scale: 0.96, autoAlpha: 0, ease: 'power1.in' }, 0);
 
-    gsap.timeline({
+    const arrive = gsap.timeline({
       defaults: { ease: 'none' },
       scrollTrigger: { trigger: featured, start: 'top bottom', end: 'top top', scrub: true },
     })
-      .fromTo(featured.querySelector('.featured-backdrop'), { clipPath: panelFrame }, { clipPath: bleedFrame }, 0)
-      .from(featured.querySelector('.featured-inner'), { y: 90, autoAlpha: 0.2, ease: 'power2.out' }, 0);
+      .fromTo(frame, { clipPath: panelFrame }, { clipPath: bleedFrame }, 0);
 
-    // Featured → next section: once unpinned, its content lifts away and fades as it leaves.
-    gsap.to(featured.querySelector('.featured-inner'), {
-      y: -80,
-      autoAlpha: 0,
-      ease: 'power1.in',
-      immediateRender: false,
-      scrollTrigger: { trigger: featured, start: 'bottom 75%', end: 'bottom top', scrub: true },
-    });
+    if (content) {
+      arrive.from(content, { y: 90, autoAlpha: 0.2, ease: 'power2.out' }, 0);
+
+      // Featured → next section: once unpinned, its content lifts away and fades as it leaves.
+      gsap.to(content, {
+        y: -80,
+        autoAlpha: 0,
+        ease: 'power1.in',
+        immediateRender: false,
+        scrollTrigger: { trigger: featured, start: 'bottom 75%', end: 'bottom top', scrub: true },
+      });
+    }
   }
 
   // New Year: the gift cards start stacked and fan out as they scroll into view. The fanned
@@ -255,7 +227,8 @@ function sectionTransitions(within: (selector: string) => HTMLElement[], hero: H
   }
 }
 
-export function useHomeMotion(scope: RefObject<HTMLDivElement | null>, setChapter: (index: number) => void) {
+/** `reels` is which featured layout is mounted; switching it rebuilds the scroll triggers. */
+export function useHomeMotion(scope: RefObject<HTMLDivElement | null>, setChapter: (index: number) => void, reels: boolean) {
   useGSAP(() => {
     const media = gsap.matchMedia();
     const within = gsap.utils.selector(scope);
@@ -368,7 +341,7 @@ export function useHomeMotion(scope: RefObject<HTMLDivElement | null>, setChapte
     });
 
     return () => media.revert();
-  }, { scope });
+  }, { scope, dependencies: [reels], revertOnUpdate: true });
 }
 
 export function useItineraryMotion(

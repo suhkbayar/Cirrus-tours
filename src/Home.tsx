@@ -1,5 +1,5 @@
-import { ArrowDown, ArrowRight, ArrowUpRight, CalendarDays, Compass, Gift, MapPin, Plus, Search, Timer } from 'lucide-react';
-import { useId, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { ArrowDown, ArrowRight, ArrowUpRight, CalendarDays, ChevronUp, Compass, Gift, MapPin, Plus, Search, Timer } from 'lucide-react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import DestinationMap from './DestinationMap';
 import { Footer, Header, LoopingVideo, PhotoImage, TourCard, TripCallout, type LoopingVideoMedia } from './Site';
@@ -117,11 +117,7 @@ function FeaturedTours() {
   const last = featuredTours.length - 1;
 
   return (
-    <section ref={scope} className="featured" aria-labelledby="featured-title" style={{ '--featured-steps': last } as CSSProperties}>
-      {/* Where the page comes to rest on each card in the reels layout (narrow screens only). */}
-      {featuredTours.map((tour, index) => (
-        <span className="featured-snap" key={tour.id} aria-hidden="true" style={{ '--index': index } as CSSProperties} />
-      ))}
+    <section ref={scope} className="featured" aria-labelledby="featured-title">
       <div className="featured-backdrop" aria-hidden="true">
         {featuredTours.map((tour, index) => (
           <div className="featured-backdrop-layer" key={tour.id} data-featured-bg data-current={index === active}>
@@ -183,6 +179,92 @@ function FeaturedTours() {
           </div>
         </div>
       </div>
+    </section>
+  );
+}
+
+// Phones get the featured tours as reels; must match `.reels` styles in index.css.
+const reelsQuery = '(max-width: 900px)';
+
+function useMediaQuery(query: string) {
+  return useSyncExternalStore(
+    (onChange) => {
+      const list = window.matchMedia(query);
+      list.addEventListener('change', onChange);
+      return () => list.removeEventListener('change', onChange);
+    },
+    () => window.matchMedia(query).matches,
+  );
+}
+
+/**
+ * The featured tours as full-screen reels: one swipe moves exactly one tour (scroll-snap, mandatory
+ * and stopping at every reel) and only the reel in view plays its clip.
+ *
+ * The feed is its own scroll container inside the page. It only takes touches once the section
+ * fills the screen (the page settles there via scroll-snap on <html>); before that it is
+ * overflow: hidden, so a swipe that lands on it while it is half in view still scrolls the page.
+ * Past the first or last reel, the swipe chains back out to the page.
+ */
+function FeaturedReels() {
+  const section = useRef<HTMLElement>(null);
+  const feed = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
+  const [engaged, setEngaged] = useState(false);
+
+  useEffect(() => {
+    const element = section.current;
+    if (!element) return;
+    // A hair under 1 so sub-pixel rounding between 100dvh and the viewport still counts as full.
+    const observer = new IntersectionObserver(([entry]) => setEngaged(entry.intersectionRatio >= 0.97), { threshold: [0, 0.97, 1] });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const goTo = (index: number) => {
+    const list = feed.current;
+    if (!list) return;
+    if (!engaged) section.current?.scrollIntoView({ behavior: 'smooth' });
+    list.scrollTo({ top: index * list.clientHeight, behavior: 'smooth' });
+  };
+
+  return (
+    <section ref={section} className="reels" aria-labelledby="featured-title">
+      <div className="reels-top">
+        <div>
+          <p className="eyebrow"><span className="diamond" /> Inbound tours</p>
+          <h2 id="featured-title">Find your Mongolia.</h2>
+        </div>
+        <span className="reels-count"><strong>{twoDigits(active + 1)}</strong> / {twoDigits(featuredTours.length)}</span>
+      </div>
+
+      <div ref={feed} className="reels-feed" data-engaged={engaged} onScroll={(event) => {
+        const list = event.currentTarget;
+        setActive(Math.min(featuredTours.length - 1, Math.round(list.scrollTop / list.clientHeight)));
+      }}>
+        {featuredTours.map((tour, index) => (
+          <article className="reel" key={tour.id} aria-label={`${index + 1} of ${featuredTours.length}: ${tour.name}`}>
+            <LoopingVideo media={tour.media.video} className="reel-video" active={index === active} />
+            <div className="reel-shade" />
+            <div className="reel-copy">
+              <p className="reel-meta">{regions.find((region) => region.id === tour.region)?.name} · {tour.days} days</p>
+              <h3>{tour.name}</h3>
+              <p className="reel-intro">{tour.introduction}</p>
+              <div className="reel-actions">
+                <Link className="button button--sky" to={'/tours/' + tour.id}>View this tour <ArrowUpRight size={18} aria-hidden="true" /></Link>
+                <Link className="button button--light-outline" to="/tours">All tours</Link>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <div className="reels-dots" role="group" aria-label="Featured tours">
+        {featuredTours.map((tour, index) => (
+          <button key={tour.id} type="button" aria-label={tour.name} aria-current={index === active || undefined} onClick={() => goTo(index)} />
+        ))}
+      </div>
+      <p className="reels-hint" data-hidden={active > 0} aria-hidden="true"><ChevronUp size={16} /> Swipe up</p>
     </section>
   );
 }
@@ -313,7 +395,8 @@ function NewYearGift() {
 export default function Home() {
   const root = useRef<HTMLDivElement>(null);
   const [chapter, setChapter] = useState(0);
-  useHomeMotion(root, setChapter);
+  const reels = useMediaQuery(reelsQuery);
+  useHomeMotion(root, setChapter, reels);
 
   return (
     <div ref={root} className="home">
@@ -321,7 +404,7 @@ export default function Home() {
       <Header home />
       <main id="main">
         <Hero />
-        <FeaturedTours />
+        {reels ? <FeaturedReels /> : <FeaturedTours />}
         <NewYearGift />
         <section className="stories section-space" id="stories" aria-labelledby="stories-title" data-scroll-section>
           <div className="shell">
