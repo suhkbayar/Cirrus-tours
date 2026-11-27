@@ -5,7 +5,10 @@ const track = { src: '/music/ner-ugui-salkhi.mp3', title: 'Нэр Үгүй Са�
 const volume = 0.45;
 const preferenceKey = 'cirrus-music';
 const positionKey = 'cirrus-music-position';
-const startEvents = ['pointerdown', 'keydown', 'touchstart'] as const;
+// Events that let a page start sound. On touch screens only the end of a tap counts (touchend,
+// pointerup, click), and iOS Safari is strict about it; pointerdown/keydown cover mouse and keyboard.
+// Scrolling never counts, so it cannot start the music.
+const startEvents = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const;
 
 function readPreference() {
   try {
