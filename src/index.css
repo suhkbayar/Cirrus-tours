@@ -805,6 +805,15 @@ html:has(.itinerary-gallery[open], .gear-preview[open]) { overflow: hidden; }
 .planner-progress li[aria-current='step'] { color: var(--ink); font-weight: 700; }
 .planner-progress li[aria-current='step'] span { border-color: var(--blue); background: var(--blue); color: white; }
 .planner-progress li[data-done='true'] span { border-color: #9fbfdc; background: #e2edf8; color: var(--blue); }
+/* Phones: the three steps don't fit on one line, so each takes a third, number above label,
+   joined by a line that turns blue once the step before it is done. */
+@media (max-width: 510px) {
+  .planner-progress { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
+  .planner-progress li { position: relative; flex-direction: column; gap: 6px; font-size: .78rem; line-height: 1.25; text-align: center; }
+  .planner-progress li span { position: relative; z-index: 1; }
+  .planner-progress li + li::before { content: ''; position: absolute; top: 12px; left: calc(-50% + 18px); right: calc(50% + 18px); height: 1px; background: #b6c8dc; }
+  .planner-progress li[data-done='true'] + li::before { background: var(--blue); }
+}
 
 .gear-panel { display: grid; gap: 22px; padding: clamp(18px, 3vw, 32px); border: 1px solid var(--line); border-radius: 17px; background: white; }
 .gear-intro { display: grid; gap: 10px; }
@@ -999,8 +1008,6 @@ html:has(.itinerary-gallery[open], .gear-preview[open]) { overflow: hidden; }
   .story-chapters { grid-template-columns: 1fr; gap: 36px; }
   .story-inline-photo { aspect-ratio: 1.25; }
   .destination-map-pin { width: 38px; height: 38px; }
-  .planner-layout { grid-template-columns: 1fr; }
-  .planner-side { display: none; }
   .itinerary { --stop-y: 24px; --route-x: 8px; }
   .itinerary li { padding-left: 24px; }
   .itinerary-stop { grid-template-columns: 1fr; gap: 5px; }
@@ -1093,6 +1100,9 @@ a.chat-channel:hover { filter: brightness(1.08); transform: translateY(-2px); }
 .chat-channel-list--compact .chat-channel { gap: 6px; min-height: 38px; padding: 6px 12px; font-size: .86rem; }
 .chat-channel-list--compact .chat-channel > :last-child { margin-left: 0; }
 @media (max-width: 900px) {
+  /* Below this the summary column would squeeze the form, so the planner goes single-column. */
+  .planner-layout { grid-template-columns: 1fr; }
+  .planner-side { display: none; }
   .chat-page { grid-template-columns: minmax(0, 1fr); }
   .chat-channels { display: none; }
   .chat-quick { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px 10px 16px; border: 1px solid var(--line); border-radius: 14px; background: #e2edf8; font-weight: 650; font-size: .9rem; }
