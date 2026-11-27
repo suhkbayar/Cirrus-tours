@@ -311,7 +311,6 @@ export function GiftPage() {
 }
 
 const credits = [
-  { title: 'Camels at Khongoryn Els 01', file: 'Camels_at_Khongoryn_Els_01.jpg', author: 'Bernard Gagnon', license: 'CC0 1.0', licensePath: 'publicdomain/zero/1.0' },
   { title: 'Khongoryn Els sand dunes', file: 'Khongoryn_Els_sand_dunes.jpg', author: 'Zoharby', license: 'CC BY-SA 3.0', licensePath: 'licenses/by-sa/3.0' },
   { title: 'Mongolian Man and his Eagle', file: 'Mongolian_Man_and_his_Eagle.jpg', author: 'NuclearApples', license: 'CC BY-SA 4.0', licensePath: 'licenses/by-sa/4.0' },
   { title: 'Lake Khövsgöl 01', file: 'Lake_Khövsgöl_01.jpg', author: 'Bernard Gagnon', license: 'CC0 1.0', licensePath: 'publicdomain/zero/1.0' },

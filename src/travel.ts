@@ -1,5 +1,4 @@
 export const photos = {
-  hero: { file: 'gobi-hero', alt: 'Camel caravan crossing the Gobi below the Khongoryn Els dunes' },
   dunes: { file: 'gobi-dunes', alt: 'Ridges of the Khongoryn Els sand dunes in southern Mongolia' },
   eagle: { file: 'altai-eagle', alt: 'A Kazakh eagle hunter and his golden eagle in western Mongolia' },
   lake: { file: 'khuvsgul', alt: 'Clear blue water along a rocky shore of Lake Khövsgöl' },
