@@ -6,7 +6,7 @@ import ItineraryGallery from './ItineraryGallery';
 import { Footer, Header, PhotoImage, TourCard } from './Site';
 import { useItineraryMotion, useItineraryPhotoMotion } from './motion';
 import { useTourHeroMotion } from './tour-transition';
-import { lengths, photos, readFilters, regions, tours, type ItineraryStop } from './travel';
+import { giftTours, lengths, photos, readFilters, regions, tours, type ItineraryStop } from './travel';
 
 function Page({ title, children }: { title: string; children: ReactNode }) {
   useEffect(() => {
@@ -283,8 +283,6 @@ function Planner({ query }: { query: URLSearchParams }) {
 }
 
 export function GiftPage() {
-  const giftTours = [tours[3], tours[2], tours[0]];
-
   return (
     <Page title="Gift a journey">
       <section className="detail-hero">

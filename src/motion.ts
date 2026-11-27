@@ -21,16 +21,27 @@ export function useDestinationMotion(scope: RefObject<HTMLDivElement | null>, se
   useGSAP(() => {
     const outgoingIndex = previous.current;
     previous.current = selected;
-    if (outgoingIndex === selected) return;
 
     const within = gsap.utils.selector(scope);
+    const route = within<SVGPathElement>('[data-destination-route]')[0];
     const layers = within<HTMLElement>('[data-destination-photo]');
     const incoming = layers[selected];
     const media = gsap.matchMedia();
 
     media.add('(prefers-reduced-motion: no-preference)', () => {
+      const drawRoute = { strokeDashoffset: 0, autoRound: false, duration: 0.78, ease: 'power2.inOut', clearProps: 'strokeDashoffset' };
+
+      if (outgoingIndex === selected) {
+        gsap.fromTo(route, { strokeDashoffset: 1 }, {
+          ...drawRoute,
+          scrollTrigger: { trigger: within('.destination-map')[0], start: 'top 90%', once: true },
+        });
+        return;
+      }
+
       const mask = selected > outgoingIndex ? 'inset(0% 0% 0% 100%)' : 'inset(0% 100% 0% 0%)';
       gsap.timeline({ defaults: { ease: 'power3.out' } })
+        .fromTo(route, { strokeDashoffset: 1 }, drawRoute, 0)
         .set(layers[outgoingIndex], { opacity: 1 })
         .fromTo(incoming, { zIndex: 1, clipPath: mask }, { clipPath: fullFrame, duration: 0.64 }, 0)
         .fromTo(incoming.querySelector('img'), { scale: 1.09 }, { scale: 1, duration: 0.82 }, 0)
@@ -47,16 +58,13 @@ export function useHomeMotion(scope: RefObject<HTMLDivElement | null>, setChapte
     const media = gsap.matchMedia();
     const within = gsap.utils.selector(scope);
     const chapters = within<HTMLElement>('[data-chapter]');
+    const hero = within<HTMLElement>('.hero')[0];
 
     media.add('(prefers-reduced-motion: no-preference)', () => {
-      gsap.timeline({ defaults: { ease: 'power3.out', duration: 0.85 } })
-        .from('[data-hero-line]', { yPercent: 108, opacity: 0.15, stagger: 0.12 })
-        .from('[data-hero-reveal]', { y: 20, opacity: 0, stagger: 0.1, duration: 0.68 }, '<0.25');
-
       gsap.to('[data-hero-photo]', {
         yPercent: 12,
         ease: 'none',
-        scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true },
+        scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true },
       });
 
       for (const section of within<HTMLElement>('[data-scroll-section]')) {

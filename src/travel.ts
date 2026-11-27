@@ -25,7 +25,7 @@ export const regions = [
   { id: 'gobi', name: 'Gobi Desert', location: 'Southern Mongolia', photo: photos.dunes, description: 'Follow camel tracks into the Singing Dunes and watch the Flaming Cliffs turn red at sunset.' },
   { id: 'altai', name: 'Altai Mountains', location: 'Western Mongolia', photo: photos.eagle, description: 'Travel to Bayan-Ölgii, where Kazakh eagle hunters keep a tradition alive among the Altai peaks.' },
   { id: 'khuvsgul', name: 'Lake Khövsgöl', location: 'Northern Mongolia', photo: photos.lake, description: 'Slow down on the shore of a clear mountain lake, with larch forests and ridgelines all around.' },
-  { id: 'central', name: 'Central Mongolia', location: 'Central Mongolia', photo: photos.terelj, description: 'Ride across the steppe, spend a night in a felt ger and follow Mongolia’s history to Kharkhorin.' },
+  { id: 'central', name: 'Central Mongolia', location: 'Central Mongolia', photo: photos.monastery, description: 'Ride across the steppe, spend a night in a felt ger and follow Mongolia’s history to Kharkhorin.' },
 ] as const;
 
 export const lengths = [
@@ -121,6 +121,10 @@ export const tours: Tour[] = [
     ],
   },
 ];
+
+/** Journeys suggested as gifts on the gift page and in the New Year section. */
+export const giftTours = ['steppe-and-ger-stay', 'khuvsgul-lake-escape', 'gobi-desert-odyssey']
+  .map((id) => tours.find((tour) => tour.id === id)!);
 
 export const stories = [
   { title: 'The singing dunes', place: 'Khongoryn Els · South Gobi', photo: photos.dunes, tour: tours[0].id, text: 'Climb a ridge of sand before the heat arrives. The dunes of Khongoryn Els are called the Singing Dunes for the low sound the sand can make as it moves.' },

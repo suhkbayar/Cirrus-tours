@@ -1,5 +1,5 @@
 import { ArrowRight, ArrowUpRight, Menu, X } from 'lucide-react';
-import { useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { photoUrl, regions, type Photo, type tours } from './travel';
 import { captureTourCard } from './tour-transition';
@@ -25,11 +25,11 @@ export function RoutePosition() {
   return null;
 }
 
-const brandImage = '/Cirrus%20logo%20cutout.png';
+const brandImage = '/cirrus-logo.webp';
 
-function Brand({ stacked = false }: { stacked?: boolean }) {
-  return (
-    <Link className="brand" to="/" aria-label="Cirrus Tours home">
+export function Brand({ stacked = false, linked = true }: { stacked?: boolean; linked?: boolean }) {
+  const artwork = (
+    <>
       {stacked ? (
         <span className="brand-crop brand-crop--stacked"><img src={brandImage} alt="" /></span>
       ) : (
@@ -38,7 +38,13 @@ function Brand({ stacked = false }: { stacked?: boolean }) {
           <span className="brand-crop brand-crop--wordmark"><img src={brandImage} alt="" /></span>
         </>
       )}
-    </Link>
+    </>
+  );
+
+  return linked ? (
+    <Link className="brand" to="/" aria-label="Cirrus Tours home">{artwork}</Link>
+  ) : (
+    <span className="brand" role="img" aria-label="Cirrus Tours">{artwork}</span>
   );
 }
 
@@ -140,17 +146,102 @@ export function TourCard({ tour }: { tour: (typeof tours)[number] }) {
   );
 }
 
+export type LoopingVideoMedia = { video: string; videoSmall: string; poster: string; posterSmall: string };
+
+const calloutMedia: LoopingVideoMedia = {
+  video: '/banner/steppe-clouds.mp4',
+  videoSmall: '/banner/steppe-clouds-small.mp4',
+  poster: '/banner/steppe-clouds.jpg',
+  posterSmall: '/banner/steppe-clouds-small.jpg',
+};
+
+/**
+ * Silent, looping background video with no controls. The poster image stays underneath and the video
+ * only fades in once it is actually playing, so a blocked autoplay never shows a play button. Playback
+ * is skipped for reduced motion and paused while the video is off screen. `eager` is for videos that are
+ * visible on load (the hero): the poster is fetched with high priority and the video starts right away.
+ */
+export function LoopingVideo({ media, className, eager = false, ...rest }: {
+  media: LoopingVideoMedia;
+  className: string;
+  eager?: boolean;
+  [data: `data-${string}`]: string | boolean | undefined;
+}) {
+  const video = useRef<HTMLVideoElement>(null);
+  const [playing, setPlaying] = useState(false);
+
+  useEffect(() => {
+    const element = video.current;
+    if (!element) return;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const smallScreen = window.matchMedia('(max-width: 760px)');
+    let visible = eager;
+    element.muted = true;
+
+    const sync = () => {
+      if (reducedMotion.matches || !visible) {
+        element.pause();
+        return;
+      }
+      const source = smallScreen.matches ? media.videoSmall : media.video;
+      if (element.getAttribute('src') !== source) element.src = source;
+      element.play().catch(() => {
+        // Autoplay was blocked (e.g. low-power mode): keep showing the poster image.
+      });
+    };
+
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    }, { rootMargin: '200px 0px' });
+    observer.observe(element);
+    sync();
+    reducedMotion.addEventListener('change', sync);
+    smallScreen.addEventListener('change', sync);
+    return () => {
+      observer.disconnect();
+      reducedMotion.removeEventListener('change', sync);
+      smallScreen.removeEventListener('change', sync);
+      element.pause();
+    };
+  }, [eager, media]);
+
+  return (
+    <div className={'looping-video ' + className} {...rest}>
+      <picture>
+        <source media="(max-width: 760px)" srcSet={media.posterSmall} />
+        <img src={media.poster} alt="" loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : 'auto'} decoding="async" />
+      </picture>
+      <video
+        ref={video}
+        data-playing={playing}
+        muted
+        loop
+        playsInline
+        preload={eager ? 'auto' : 'none'}
+        disablePictureInPicture
+        aria-hidden="true"
+        tabIndex={-1}
+        onPlaying={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEmptied={() => setPlaying(false)}
+      />
+    </div>
+  );
+}
+
 export function TripCallout() {
   return (
     <section className="trip-callout section-space">
       <div className="shell callout-panel" data-reveal>
+        <LoopingVideo media={calloutMedia} className="callout-photo" />
         <div>
           <p className="eyebrow"><span className="diamond" /> Inbound & outbound</p>
           <h2>Where to next?</h2>
           <p>Start with the Gobi or a country you’ve always wanted to visit. Build a trip around the people, places and moments you want to spend time with.</p>
         </div>
         <div className="callout-actions">
-          <Link className="button button--gold" to="/plan">Plan a Mongolia trip <ArrowRight size={18} aria-hidden="true" /></Link>
+          <Link className="button button--sky" to="/plan">Plan a Mongolia trip <ArrowRight size={18} aria-hidden="true" /></Link>
           <Link className="button button--light-outline" to="/plan?direction=outbound">Travel from Mongolia <ArrowUpRight size={18} aria-hidden="true" /></Link>
         </div>
       </div>

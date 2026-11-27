@@ -1,9 +1,10 @@
-import { ArrowDown, ArrowRight, ArrowUpRight, CalendarDays, Compass, MapPin, Plus, Search, Timer } from 'lucide-react';
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { ArrowDown, ArrowRight, ArrowUpRight, CalendarDays, Compass, Gift, MapPin, Plus, Search, Timer } from 'lucide-react';
+import { useId, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Footer, Header, PhotoImage, TourCard, TripCallout } from './Site';
+import DestinationMap from './DestinationMap';
+import { Footer, Header, LoopingVideo, PhotoImage, TourCard, TripCallout, type LoopingVideoMedia } from './Site';
 import { useDestinationMotion, useHomeMotion } from './motion';
-import { lengths, photos, questions, readFilters, regions, seasons, stories, tours } from './travel';
+import { giftTours, lengths, questions, readFilters, regions, seasons, stories, tours } from './travel';
 
 export function TourFilters({ values, onSubmit, label }: {
   values?: URLSearchParams;
@@ -46,26 +47,30 @@ export function TourFilters({ values, onSubmit, label }: {
   );
 }
 
+const heroMedia: LoopingVideoMedia = {
+  video: '/banner/hero-river.mp4',
+  videoSmall: '/banner/hero-river-small.mp4',
+  poster: '/banner/hero-river.jpg',
+  posterSmall: '/banner/hero-river-small.jpg',
+};
+
 function Hero() {
   const navigate = useNavigate();
 
   return (
     <section className="hero" aria-labelledby="hero-title">
-      <picture className="hero-photo" data-hero-photo>
-        <source media="(max-width: 660px)" srcSet="/photos/gobi-hero-small.webp" />
-        <img src="/photos/gobi-hero.webp" alt={photos.hero.alt} fetchPriority="high" />
-      </picture>
+      <LoopingVideo media={heroMedia} className="hero-photo" eager data-hero-photo />
       <div className="hero-shade" />
       <div className="shell hero-inner">
         <div className="hero-content">
-          <p className="eyebrow hero-kicker" data-hero-reveal><span className="diamond" /> Mongolia Tours &amp; Travel Agency | Inbound and Outbound Tours</p>
-          <h1 id="hero-title">
-            <span className="hero-line"><span data-hero-line>Mongolia.</span></span>
-            <span className="hero-line hero-line--accent"><span data-hero-line>Beyond the road.</span></span>
+          <p className="eyebrow hero-kicker"><span className="diamond" /> Mongolia Tours &amp; Travel Agency | Inbound and Outbound Tours</p>
+          <h1 id="hero-title" tabIndex={-1}>
+            <span className="hero-line">Mongolia.</span>{' '}
+            <span className="hero-line hero-line--accent">Beyond the road.</span>
           </h1>
-          <p className="hero-description" data-hero-reveal>Follow the dunes, ride the open steppe and share a pot of milk tea under the eternal blue sky.</p>
+          <p className="hero-description">Follow the dunes, ride the open steppe and share a pot of milk tea under the eternal blue sky.</p>
           <div className="hero-actions">
-            <Link className="button button--gold" to="/tours">Explore tours <ArrowUpRight size={19} aria-hidden="true" /></Link>
+            <Link className="button button--sky" to="/tours">Explore tours <ArrowUpRight size={19} aria-hidden="true" /></Link>
             <a className="hero-story-link" href="#stories"><span><ArrowDown size={17} aria-hidden="true" /></span> Discover Mongolia</a>
           </div>
         </div>
@@ -87,9 +92,9 @@ function Hero() {
 
 function DestinationPicker() {
   const [selected, setSelected] = useState(0);
-  const feature = useRef<HTMLDivElement>(null);
+  const picker = useRef<HTMLDivElement>(null);
   const region = regions[selected];
-  useDestinationMotion(feature, selected);
+  useDestinationMotion(picker, selected);
 
   return (
     <section className="shell section-space" id="destinations" aria-labelledby="destinations-title" data-scroll-section>
@@ -99,9 +104,9 @@ function DestinationPicker() {
           <p className="eyebrow"><span className="diamond" /> Destinations</p>
           <h2 id="destinations-title">Where do you<br />want to wake up?</h2>
         </div>
-        <p>Choose a part of Mongolia to explore, from southern dunes to the mountain lakes of the north.</p>
+        <p>Start in Ulaanbaatar and choose a region to explore, from southern dunes to the mountain lakes of the north.</p>
       </div>
-      <div className="destination-picker">
+      <div ref={picker} className="destination-picker">
         <div className="destination-options" role="group" aria-label="Choose a destination">
           {regions.map((item, index) => (
             <button className="destination-option" key={item.id} type="button" aria-controls="destination-feature" aria-pressed={selected === index} onClick={() => setSelected(index)}>
@@ -109,7 +114,8 @@ function DestinationPicker() {
             </button>
           ))}
         </div>
-        <div ref={feature} className="destination-feature" id="destination-feature" aria-live="polite">
+        <DestinationMap selected={selected} onSelect={setSelected} />
+        <div className="destination-feature" id="destination-feature" aria-live="polite">
           <div className="destination-photo" aria-hidden="true">
             {regions.map((item, index) => (
               <div className="destination-photo-layer" key={item.id} data-destination-photo data-current={index === selected}>
@@ -123,6 +129,118 @@ function DestinationPicker() {
             <p>{region.description}</p>
             <Link className="text-link" to={'/tours?region=' + region.id}>Explore this region <ArrowRight size={17} aria-hidden="true" /></Link>
           </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// Positions (in %) and twinkle delays for the stars scattered across the New Year panel.
+const newYearStars = [
+  [6, 18, 0], [17, 72, 1.4], [29, 9, 2.6], [41, 84, .7], [47, 30, 2], [58, 12, 3.1],
+  [66, 64, 1.1], [74, 22, 2.3], [83, 80, .4], [91, 40, 1.8], [96, 10, 2.9], [12, 46, 3.4],
+] as const;
+
+// Snowflakes spread with fixed steps so the layout is identical on every render.
+const snowflakes = Array.from({ length: 42 }, (_, i) => ({
+  x: (i * 37 + 11) % 100,
+  y: (i * 53 + 7) % 100,
+  size: 3 + ((i * 7) % 5),
+  duration: 8 + ((i * 13) % 9),
+  delay: -((i * 29) % 17),
+  drift: ((i * 17) % 50) - 25,
+}));
+
+// Ornaments on the fir tree: [cx, cy, radius, twinkle delay in seconds].
+const treeLights = [
+  [80, 50, 3.4, 0], [66, 74, 3, 1.2], [95, 82, 3.6, .5], [57, 106, 3.4, 2], [82, 113, 3, .9],
+  [108, 122, 3.6, 1.6], [44, 151, 3.6, .3], [70, 158, 3.2, 2.4], [97, 162, 3.6, 1.1], [124, 172, 3.4, .7],
+] as const;
+
+function FirTree() {
+  return (
+    <svg className="fir-tree" viewBox="0 0 160 222" aria-hidden="true">
+      <defs>
+        <linearGradient id="fir-tier" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#9fd2f4" />
+          <stop offset=".55" stopColor="#5aa8e4" />
+          <stop offset="1" stopColor="#2f78b8" />
+        </linearGradient>
+      </defs>
+      <rect x="72" y="190" width="16" height="26" rx="3" fill="#2f5f8a" />
+      <path d="M80 72 L150 194 Q80 208 10 194 Z" fill="url(#fir-tier)" />
+      <path d="M80 44 L132 142 Q80 154 28 142 Z" fill="url(#fir-tier)" />
+      <path d="M80 18 L114 94 Q80 104 46 94 Z" fill="url(#fir-tier)" />
+      <path className="fir-garland" d="M54 88 Q84 102 108 86 M38 136 Q82 156 124 134 M22 186 Q84 206 140 184" />
+      {treeLights.map(([cx, cy, r, delay]) => (
+        <circle className="fir-light" key={cx + '-' + cy} cx={cx} cy={cy} r={r} style={{ animationDelay: delay + 's' }} />
+      ))}
+      <path className="fir-star" d="M80 1 L84.4 11.2 L95.2 11.9 L86.9 18.8 L89.4 29.4 L80 23.6 L70.6 29.4 L73.1 18.8 L64.8 11.9 L75.6 11.2 Z" />
+    </svg>
+  );
+}
+
+function newYearCountdown(now = new Date()) {
+  const year = now.getFullYear() + 1;
+  const days = Math.ceil((new Date(year, 0, 1).getTime() - now.getTime()) / 86_400_000);
+  return { year, days };
+}
+
+function NewYearGift() {
+  const { year, days } = newYearCountdown();
+  const featuredGift = giftTours.find((tour) => tour.id === 'khuvsgul-lake-escape')!;
+
+  return (
+    <section className="shell new-year section-space" id="new-year-gift" aria-labelledby="new-year-title" data-scroll-section>
+      <div className="new-year-panel" data-reveal>
+        <div className="new-year-sky" aria-hidden="true">
+          {newYearStars.map(([x, y, delay]) => (
+            <span key={x + '-' + y} style={{ '--x': x + '%', '--y': y + '%', '--delay': delay + 's' } as CSSProperties} />
+          ))}
+        </div>
+        <div className="new-year-snow" aria-hidden="true">
+          {snowflakes.map((flake, index) => (
+            <span key={index} style={{
+              '--x': flake.x + '%', '--y': flake.y, '--size': flake.size + 'px',
+              '--duration': flake.duration + 's', '--delay': flake.delay + 's', '--drift': flake.drift + 'px',
+            } as CSSProperties} />
+          ))}
+        </div>
+        <span className="brand-crop new-year-cloud" aria-hidden="true"><img src="/cirrus-logo.webp" alt="" /></span>
+
+        <div className="new-year-copy">
+          <p className="eyebrow"><Gift size={16} aria-hidden="true" /> New Year {year} · Gift a journey</p>
+          <h2 id="new-year-title">Give Mongolia<br />this New Year.</h2>
+          <p>Wrap up a night in a ger, the blue of Khövsgöl or the dunes of the Gobi for someone you love. Choose a journey and share the trip brief before the clock strikes twelve.</p>
+          <div className="new-year-actions">
+            <Link className="button button--sky" to="/gift"><Gift size={18} aria-hidden="true" /> Gift a journey</Link>
+            {days <= 62 && (
+              <p className="new-year-countdown"><strong>{days}</strong> {days === 1 ? 'day' : 'days'} until {year}</p>
+            )}
+          </div>
+        </div>
+
+        <div className="new-year-gift">
+          <div className="gift-scene" aria-hidden="true">
+            <FirTree />
+            <div className="gift-box">
+              <PhotoImage photo={featuredGift.photo} decorative />
+              <span className="gift-ribbon" />
+              <span className="gift-bow"><i /></span>
+              <span className="gift-tag">For you<small>{featuredGift.name}</small></span>
+            </div>
+          </div>
+          <ul className="new-year-ideas" aria-label="Gift ideas">
+            {giftTours.map((tour) => (
+              <li key={tour.id}>
+                <Link to={'/plan?gift=yes&tour=' + tour.id}>
+                  <span className="new-year-days">{tour.days} days</span>
+                  <span className="new-year-name">{tour.name}</span>
+                  <ArrowUpRight size={18} aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </section>
@@ -150,6 +268,7 @@ export default function Home() {
             {tours.slice(0, 3).map((tour) => <TourCard key={tour.id} tour={tour} />)}
           </div>
         </section>
+        <NewYearGift />
         <section className="stories section-space" id="stories" aria-labelledby="stories-title" data-scroll-section>
           <div className="shell">
             <div className="section-rule" data-section-rule />
