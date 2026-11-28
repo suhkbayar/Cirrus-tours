@@ -22,3 +22,6 @@ source-media
 
 # Turborepo
 .turbo
+
+# Vite dependency cache
+.vite
