@@ -219,6 +219,10 @@ const credits = [
   { title: 'Lake Khövsgöl 02', file: 'Lake_Khövsgöl_02.jpg', author: 'Bernard Gagnon', license: 'CC0 1.0', licensePath: 'publicdomain/zero/1.0' },
   { title: 'Market in Mörön 01', file: 'Market_in_Mörön_01.jpg', author: 'Bernard Gagnon', license: 'CC0 1.0', licensePath: 'publicdomain/zero/1.0' },
   { title: 'Turtle Rock, Terelj National Park, Mongolia', file: 'Turtle_Rock,_Terelj_National_Park,_Mongolia_(48810785846).jpg', author: 'Dan Nevill', license: 'CC BY 2.0', licensePath: 'licenses/by/2.0' },
+  { title: 'Mongolian Landscape with Clouds', file: 'Mongolian_Landscape_with_Clouds_(23155936319)_(3).jpg', author: 'Bernd Thaller', license: 'CC BY 2.0', licensePath: 'licenses/by/2.0' },
+  { title: 'Cirrus clouds Haukipudas Oulu 20170611', file: 'Cirrus_clouds_Haukipudas_Oulu_20170611.jpg', author: 'Estormiz', license: 'CC0 1.0', licensePath: 'publicdomain/zero/1.0' },
+  { title: 'Two brothers lead a herd of horses across a river in Western Mongolia', file: 'Two_brothers_lead_a_herd_of_horses_across_a_river_in_Western_Mongolia.jpg', author: 'Bfreeproductions', license: 'CC BY-SA 4.0', licensePath: 'licenses/by-sa/4.0' },
+  { title: 'Offroad-Bus in der Mongolischen Steppe, Kreis Binder, Provinz Chentii', file: 'Offroad-Bus_in_der_Mongolischen_Steppe,_Kreis_Binder,_Provinz_Chentii.jpg', author: 'GerritR', license: 'CC BY-SA 4.0', licensePath: 'licenses/by-sa/4.0' },
 ];
 
 export function CreditsPage() {

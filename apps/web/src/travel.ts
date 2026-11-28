@@ -17,6 +17,10 @@ export const photos = {
   turtleRock: { file: 'terelj-turtle-rock', alt: 'Turtle Rock rising against the sky in Gorkhi-Terelj National Park' },
   iceCave: { file: 'ice-cave', alt: 'Looking out from a blue ice cave towards a rocky mountainside' },
   iceGrotto: { file: 'ice-grotto', alt: 'Icicles hanging over a frozen lake, with two vans parked on the ice' },
+  aboutHero: { file: 'about-hero', alt: 'Sunlit mountain ridges and green grassland in Mongolia below a sky of rain clouds' },
+  aboutClouds: { file: 'about-clouds', alt: 'Feathery white cirrus clouds streaking across a deep blue sky' },
+  aboutNomad: { file: 'about-nomad', alt: 'Two mounted herders guiding a herd of horses through a river in western Mongolia' },
+  aboutJourney: { file: 'about-journey', alt: 'An off-road van following a dirt track across the green steppe of Khentii, Mongolia' },
 };
 
 export type Photo = (typeof photos)[keyof typeof photos];
