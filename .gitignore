@@ -19,3 +19,9 @@ dist-ssr
 
 # Original, full-size media (kept out of the build and the repository)
 source-media
+
+# Turborepo
+.turbo
+
+# Vite dependency cache
+.vite
