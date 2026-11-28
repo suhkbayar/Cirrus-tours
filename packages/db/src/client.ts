@@ -1,6 +1,6 @@
 import { neon } from '@neondatabase/serverless';
 import { drizzle, type NeonHttpDatabase } from 'drizzle-orm/neon-http';
-import * as schema from './schema.js';
+import * as schema from './schema/index.js';
 
 export type Database = NeonHttpDatabase<typeof schema>;
 
@@ -17,4 +17,9 @@ export function getDb(): Database {
   if (!url) throw new Error('DATABASE_URL is not set.');
   cached = drizzle({ client: neon(url), schema });
   return cached;
+}
+
+/** Test helper: forgets the cached client so the next getDb() re-reads DATABASE_URL. */
+export function resetDbCacheForTests(): void {
+  cached = undefined;
 }

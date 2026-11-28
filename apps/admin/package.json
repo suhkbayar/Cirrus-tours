@@ -8,9 +8,12 @@
     "build": "tsc --noEmit && vite build",
     "check-types": "tsc --noEmit",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run"
   },
   "dependencies": {
+    "@cirrus/db": "*",
+    "@cirrus/server": "*",
     "@tailwindcss/vite": "^4.1.13",
     "clsx": "^2.1.1",
     "lucide-react": "^0.562.0",
@@ -33,6 +36,7 @@
     "globals": "^16.4.0",
     "typescript": "^5.9.2",
     "typescript-eslint": "^8.46.2",
-    "vite": "^7.3.6"
+    "vite": "^7.3.6",
+    "vitest": "^5.1.2"
   }
 }
