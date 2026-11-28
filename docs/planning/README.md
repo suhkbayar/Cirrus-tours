@@ -42,6 +42,29 @@ Read in this order:
 Stop and ask the human when: a gate is unresolved, a task's spec contradicts the code you find, a task would need
 a new third-party service or paid plan not listed in decisions.md, or verification fails twice for the same reason.
 
+## Running with the Agent Orchestrator (`artificial-agent-v1`)
+
+The plan runs in **phases**, each one pipeline in `artificial-agent-v1/pipelines/cirrus-p<N>.yaml`. That
+orchestrator never commits, branches, merges, migrates, seeds or deploys. Protocol steps 3, 7 and 8 above, and
+every human gate, are therefore done by the human between phases.
+
+- `plan_dir` is `docs/planning`. Session ids are the task ids, and each session writes `handoff-<id>.md` here
+  (for example `handoff-t01.md`, first line `STATUS: DONE|BLOCKED`). Autonomous choices go to
+  `AUTONOMOUS-DECISIONS.md` in this folder.
+- A session is one Claude task plus an optional Codex task that runs after it (`codex_task`, limited to the
+  task file's `## File allowlist`). Task files carry `## Ownership` (Claude) or `## File allowlist` (Codex),
+  `## Verification` (the gate commands, one per line, no pipes) and `## Out of scope`.
+- Agents cannot write `.env*` files or run `drizzle-kit`, migrate or seed scripts. Migrations and the seed run
+  between phases (H5, H6).
+
+| Phase | Pipeline | Sessions | Then, by the human |
+|---|---|---|---|
+| 1 | `cirrus-p1` | T01 → T02 + T03 (Codex) → T04 → T06 | review the handoffs, commit, PR, merge; set `apps/*/.env.local`; fill in the production URLs in context.md; H2 |
+| 2+ | not written yet | from T10 on | written after phase 1 is merged |
+
+Before `orchestrator run pipelines/cirrus-p1.yaml`, the working tree must hold the committed planning files and
+`apps/web/.env.example` and `apps/admin/.env.example`. Agents cannot create those two files.
+
 ## Task index
 
 `Wave` is a suggested schedule that respects dependencies and the `db-schema` lock. Tasks in one wave can run in
