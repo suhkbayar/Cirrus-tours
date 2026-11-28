@@ -46,6 +46,8 @@ const usdFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currenc
 
 export const formatPrice = (priceCents: number) => usdFormatter.format(priceCents / 100);
 
+export const gearPhoto = (id: string) => `${import.meta.env.BASE_URL}gear/${id}.webp`;
+
 /** Meteorological seasons for the northern hemisphere. */
 export function seasonOf(date: Date): SeasonId {
   const month = date.getMonth();

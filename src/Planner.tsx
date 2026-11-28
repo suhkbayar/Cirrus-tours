@@ -1,9 +1,11 @@
-import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Check, ChevronDown, Clipboard, Download, Heart, MapPin, Maximize2, MessageCircle, Minus, Plane, Plus, ShoppingBag, Timer, Users, X } from 'lucide-react';
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Check, ChevronDown, Clipboard, Download, Heart, MapPin, MessageCircle, Minus, Plane, Plus, ShoppingBag, Timer, Users } from 'lucide-react';
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { DayPicker, type DateRange } from 'react-day-picker';
 import 'react-day-picker/style.css';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
-import { formatPrice, gear, recommendGear, seasonOf, type GearItem, type SeasonId } from './gear';
+import { GearGrid } from './components/GearGrid';
+import { formatPrice, recommendGear, seasonOf, type SeasonId } from './gear';
+import { setGearQuantity, summarizeCart, useGearCart } from './gear-cart';
 import { PhotoImage } from './Site';
 import { Page } from './TravelPages';
 import { photos, regions, tours } from './travel';
@@ -77,142 +79,6 @@ function Progress({ step }: { step: StepId }) {
   );
 }
 
-function GearQuantity({ label, value, onChange, autoFocus }: { label: string; value: number; onChange: (value: number) => void; autoFocus: boolean }) {
-  if (value === 0) {
-    return (
-      <button type="button" className="button button--outline gear-add" autoFocus={autoFocus} onClick={() => onChange(1)} aria-label={'Add ' + label}>
-        <Plus size={16} aria-hidden="true" /> Add
-      </button>
-    );
-  }
-
-  return (
-    <div className="stepper-controls gear-quantity" role="group" aria-label={'Quantity of ' + label}>
-      <button type="button" aria-label={value === 1 ? 'Remove ' + label : 'One fewer'} onClick={() => onChange(value - 1)}><Minus size={16} aria-hidden="true" /></button>
-      <output aria-live="polite">{value}</output>
-      <button type="button" aria-label="One more" autoFocus={autoFocus} disabled={value >= 20} onClick={() => onChange(value + 1)}><Plus size={16} aria-hidden="true" /></button>
-    </div>
-  );
-}
-
-const gearPhoto = (id: string) => `${import.meta.env.BASE_URL}gear/${id}.webp`;
-
-function GearPreview({ item, opener, quantity, autoFocus, onQuantityChange, onClose }: {
-  item: GearItem;
-  opener: HTMLButtonElement;
-  quantity: number;
-  autoFocus: boolean;
-  onQuantityChange: (quantity: number) => void;
-  onClose: () => void;
-}) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const closeButton = useRef<HTMLButtonElement>(null);
-  const titleId = useId();
-  const descriptionId = useId();
-
-  useLayoutEffect(() => {
-    const element = dialog.current;
-    if (!element) return;
-    element.showModal();
-    closeButton.current?.focus({ preventScroll: true });
-
-    return () => {
-      element.close();
-      if (opener.isConnected) opener.focus({ preventScroll: true });
-    };
-  }, [opener]);
-
-  return (
-    <dialog
-      ref={dialog}
-      className="gear-preview"
-      aria-labelledby={titleId}
-      aria-describedby={descriptionId}
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <button ref={closeButton} type="button" className="gear-preview-close" aria-label="Close item preview" onClick={onClose}>
-        <X size={21} aria-hidden="true" />
-      </button>
-      <div className="gear-preview-panel">
-        <img className="gear-photo" src={gearPhoto(item.id)} alt={item.name} width={480} height={480} decoding="async" />
-        <div className="gear-preview-copy">
-          {item.merch && <span className="gear-badge">Cirrus merch</span>}
-          <h2 id={titleId}>{item.name}</h2>
-          <p id={descriptionId}>{item.why}</p>
-          <div className="gear-preview-actions">
-            <strong>{formatPrice(item.priceCents)}</strong>
-            <GearQuantity label={item.name} value={quantity} onChange={onQuantityChange} autoFocus={autoFocus} />
-          </div>
-        </div>
-      </div>
-    </dialog>
-  );
-}
-
-function GearGrid({ items, cart, onQuantityChange }: {
-  items: GearItem[];
-  cart: Record<string, number>;
-  onQuantityChange: (id: string, quantity: number) => void;
-}) {
-  const [preview, setPreview] = useState<{ item: GearItem; opener: HTMLButtonElement } | null>(null);
-  // Add and Remove replace the active button, so focus follows the replacement.
-  const [focusId, setFocusId] = useState('');
-
-  function changeQuantity(id: string, quantity: number) {
-    if (!cart[id] || quantity === 0) setFocusId(id);
-    onQuantityChange(id, quantity);
-  }
-
-  return (
-    <>
-      <ul className="gear-grid">
-        {items.map((item) => {
-          const quantity = cart[item.id] ?? 0;
-          return (
-            <li key={item.id} className="gear-card" data-added={quantity > 0}>
-              <button
-                type="button"
-                className="gear-photo-button"
-                aria-label={'View ' + item.name}
-                aria-haspopup="dialog"
-                onClick={(event) => setPreview({ item, opener: event.currentTarget })}
-              >
-                <img className="gear-photo" src={gearPhoto(item.id)} alt="" width={480} height={480} loading="lazy" decoding="async" />
-                <span className="gear-photo-zoom" aria-hidden="true"><Maximize2 size={13} /></span>
-              </button>
-              <div className="gear-card-copy">
-                <h3>{item.name}</h3>
-                <p>{item.why}</p>
-                {item.merch && <span className="gear-badge">Cirrus merch</span>}
-              </div>
-              <div className="gear-card-foot">
-                <strong>{formatPrice(item.priceCents)}</strong>
-                <GearQuantity label={item.name} value={quantity} onChange={(value) => changeQuantity(item.id, value)} autoFocus={!preview && focusId === item.id} />
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-      {preview && (
-        <GearPreview
-          item={preview.item}
-          opener={preview.opener}
-          quantity={cart[preview.item.id] ?? 0}
-          autoFocus={focusId === preview.item.id}
-          onQuantityChange={(value) => changeQuantity(preview.item.id, value)}
-          onClose={() => setPreview(null)}
-        />
-      )}
-    </>
-  );
-}
-
 export function PlannerPage() {
   const [query] = useSearchParams();
   return <Planner key={query.toString()} query={query} />;
@@ -230,7 +96,7 @@ function Planner({ query }: { query: URLSearchParams }) {
   const [interests, setInterests] = useState<string[]>([]);
   const [notes, setNotes] = useState('');
   const [dateError, setDateError] = useState(false);
-  const [cart, setCart] = useState<Record<string, number>>({});
+  const cart = useGearCart();
   /** Set once the details form is valid, so a reload on a later step falls back to the form. */
   const [detailsDone, setDetailsDone] = useState(false);
   const [status, setStatus] = useState('');
@@ -251,9 +117,7 @@ function Planner({ query }: { query: URLSearchParams }) {
   const datesText = range?.from ? describeDates(range) + (flexible ? ' · flexible' : '') : flexible ? 'Flexible' : null;
   const tripSeasons: SeasonId[] = range?.from ? [seasonOf(range.from)] : tour?.seasons ?? [];
   const suggestions = recommendGear({ region: tour?.region, seasons: tripSeasons, interests });
-  const cartItems = gear.filter((item) => cart[item.id] > 0).map((item) => ({ item, quantity: cart[item.id] }));
-  const cartCount = cartItems.reduce((sum, { quantity }) => sum + quantity, 0);
-  const cartTotalCents = cartItems.reduce((sum, { item, quantity }) => sum + item.priceCents * quantity, 0);
+  const { items: cartItems, count: cartCount, totalCents: cartTotalCents } = summarizeCart(cart);
   const gearText = cartItems.map(({ item, quantity }) => `${quantity} × ${item.name}`).join(', ');
   const panel = useRef<HTMLElement>(null);
   const firstRender = useRef(true);
@@ -272,15 +136,6 @@ function Planner({ query }: { query: URLSearchParams }) {
   function goTo(next: StepId) {
     setStatus(next === 'brief' ? 'Your trip brief is ready.' : '');
     navigate(location.pathname + location.search, { state: { step: next } });
-  }
-
-  function setQuantity(id: string, quantity: number) {
-    setCart((current) => {
-      const next = { ...current };
-      if (quantity > 0) next[id] = quantity;
-      else delete next[id];
-      return next;
-    });
   }
 
   function selectRange(next: DateRange | undefined) {
@@ -485,7 +340,7 @@ function Planner({ query }: { query: URLSearchParams }) {
                 on day one, paid together with your trip. Nothing here is required — skip ahead whenever you’re ready.
               </p>
             </header>
-            <GearGrid items={suggestions} cart={cart} onQuantityChange={setQuantity} />
+            <GearGrid items={suggestions} cart={cart} onQuantityChange={setGearQuantity} />
             <footer className="gear-footer">
               <p className="gear-total" aria-live="polite">
                 {cartCount > 0
