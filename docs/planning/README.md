@@ -54,13 +54,17 @@ every human gate, are therefore done by the human between phases.
 - A session is one Claude task plus an optional Codex task that runs after it (`codex_task`, limited to the
   task file's `## File allowlist`). Task files carry `## Ownership` (Claude) or `## File allowlist` (Codex),
   `## Verification` (the gate commands, one per line, no pipes) and `## Out of scope`.
-- Agents cannot write `.env*` files or run `drizzle-kit`, migrate or seed scripts. Migrations and the seed run
-  between phases (H5, H6).
+- Agents cannot write `.env*` files or run `drizzle-kit`, migrate or seed scripts.
+  - From phase 2 on, a schema session lists `orchestrator_steps` in its pipeline: `db:generate --name <id>_<slug>`,
+    `db:migrate` and, for T10, `db:seed`.
+  - The orchestrator runs these steps itself, against the single pre-launch database, before every verify pass.
+  - Pre-launch, this covers H5 and H6. Agents still never write `packages/db/drizzle/**`.
 
 | Phase | Pipeline | Sessions | Then, by the human |
 |---|---|---|---|
-| 1 | `cirrus-p1` | T01 → T02 + T03 (Codex) → T04 → T06 | review the handoffs, commit, PR, merge; set `apps/*/.env.local`; fill in the production URLs in context.md; H2 |
-| 2+ | not written yet | from T10 on | written after phase 1 is merged |
+| 1 | `cirrus-p1` | T01 → T02 + T03 (Codex) → T04 → T06 | **done**: run 39, merged in PR #2. H2: web passed, admin open (see decisions.md) |
+| 2 | `cirrus-p2` | T10 + T11 (Codex) → T05 → T12 → T07 | first close H2 (admin); afterwards set `BETTER_AUTH_*` in Vercel, H8 (`create-owner`), merge |
+| 3+ | not written yet | T13 on | written after phase 2 is merged |
 
 Before `orchestrator run pipelines/cirrus-p1.yaml`, the working tree must hold the committed planning files and
 `apps/web/.env.example` and `apps/admin/.env.example`. Agents cannot create those two files.
@@ -72,11 +76,11 @@ parallel. Recompute from `depends_on` if anything slips.
 
 | Id | Task | Depends on | Gates | Lock | Exec | Wave | Status |
 |---|---|---|---|---|---|---|---|
-| [T01](tasks/T01-server-kit.md) | `packages/server`: router, errors, validation, Vite dev plugin, Vitest | — | — | — | claude | 1 | todo |
-| [T02](tasks/T02-web-api-entry.md) | Web API entry, Vercel config, `/api/health` | T01 | — | — | claude | 2 | todo |
-| [T03](tasks/T03-admin-api-entry.md) | Admin API entry, Vercel config, `/api/health` | T01 | — | — | codex | 2 | todo |
-| [T06](tasks/T06-email-infra.md) | `packages/email`: Resend wrapper with dev fallback | T01 | D2 | — | claude | 2 | todo |
-| [T04](tasks/T04-db-structure-and-tests.md) | Split schema into modules, DB test harness | T01 | — | db-schema | claude | 3 | todo |
+| [T01](tasks/T01-server-kit.md) | `packages/server`: router, errors, validation, Vite dev plugin, Vitest | — | — | — | claude | 1 | done (PR #2) |
+| [T02](tasks/T02-web-api-entry.md) | Web API entry, Vercel config, `/api/health` | T01 | — | — | claude | 2 | done (PR #2) |
+| [T03](tasks/T03-admin-api-entry.md) | Admin API entry, Vercel config, `/api/health` | T01 | — | — | codex | 2 | done (PR #2) |
+| [T06](tasks/T06-email-infra.md) | `packages/email`: Resend wrapper with dev fallback | T01 | D2 | — | claude | 2 | done (PR #2) |
+| [T04](tasks/T04-db-structure-and-tests.md) | Split schema into modules, DB test harness | T01 | — | db-schema | claude | 3 | done (PR #2) |
 | [T10](tasks/T10-catalog-schema.md) | Catalog schema: tours, days, photos, departures, gear | T04 | D5 | db-schema | claude | 4 | todo |
 | [T05](tasks/T05-admin-auth.md) | Admin authentication and roles | T03, T04 | D1, H2 | db-schema | claude | 5 | todo |
 | [T11](tasks/T11-catalog-seed.md) | Seed catalog from `travel.ts` / `gear.ts` | T10 | — | — | codex | 5 | todo |

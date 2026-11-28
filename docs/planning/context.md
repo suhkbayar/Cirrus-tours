@@ -48,8 +48,9 @@ Data the web reads today is static TypeScript:
 - **Pre-launch mode.** There is a single database, and `packages/db/.env` points at it too. There are no real users
   yet. See decisions.md → Mode for what that allows, and for the launch switch.
 - **Production URLs:**
-  - web: `<fill in>`
-  - admin: `<fill in>`
+  - web: `https://cirrus-tours.vercel.app`
+  - admin: `https://cirrus-tours-admin.vercel.app` (the production domain is public, not behind Deployment
+    Protection; `/api/admin/*` stays closed until T05)
 
   The orchestrator needs the web URL for gate H2.
 - **Functions:** Vercel Functions, pinned to `sin1` in each app's `vercel.json`, next to the database.

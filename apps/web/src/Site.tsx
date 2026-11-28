@@ -78,6 +78,7 @@ export function Header({ home = false }: { home?: boolean }) {
             <Link key={id} to={'/#' + id} onClick={close}>{label}</Link>
           ))}
           <NavLink onClick={close} to="/marketplace">Marketplace</NavLink>
+          <NavLink onClick={close} to="/about">About us</NavLink>
           <Link onClick={close} className="button header-cta" to={pathname === '/plan' ? '/tours' : '/plan'}>
             {pathname === '/plan' ? 'Explore tours' : 'Plan a trip'} <ArrowUpRight size={16} aria-hidden="true" />
           </Link>
@@ -102,6 +103,7 @@ export function Footer() {
             <Link to="/#travel-guide">Travel guide</Link>
             <Link to="/marketplace">Marketplace</Link>
             <Link to="/gift">Gift a journey</Link>
+            <Link to="/about">About us</Link>
           </nav>
           <Link className="text-link" to="/plan">Plan your trip <ArrowUpRight size={18} aria-hidden="true" /></Link>
         </div>

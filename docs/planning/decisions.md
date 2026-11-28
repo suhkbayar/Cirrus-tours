@@ -86,14 +86,29 @@ Recommendation: option 1, and revisit at launch.
    `apps/admin/.env.local`.
 2. Put the `test` connection string in `packages/db/.env` as `DATABASE_URL_TEST`.
 
-### H2 — The API runs on Vercel · after T02 and T03 merge · blocks T05 and T12
+### H2 — The API runs on Vercel · after T02 and T03 merge · blocks T05 and T12 · status: web passed, admin open
 
 1. **Web.** Once the production deployment finishes, the orchestrator itself runs
    `curl <web URL>/api/health` (URL in context.md → Infrastructure) and expects `{"ok":true,"db":"ok"}`.
-2. **Admin.** The admin is behind Vercel Deployment Protection, so the human opens `<admin URL>/api/health` in a
-   signed-in browser and confirms the same result.
+2. **Admin.** The orchestrator runs the same check against the admin URL. The admin production domain is public
+   (no Deployment Protection), so no browser is needed.
 3. **If either returns the SPA's HTML instead of JSON,** the rewrite or the path handling in T02 needs fixing
    before anything else.
+
+**Checked 2026-11-28 after PR #2 (`12c152d`):**
+
+| Check | Web | Admin |
+|---|---|---|
+| `/api/health` | 200 `{"ok":true,"db":"ok"}` | **503 `{"ok":false,"db":"unavailable"}`** |
+| `/api/nope` | 404 JSON `NOT_FOUND` | 404 JSON `NOT_FOUND` |
+| `/api/admin/x` | n/a | 503 `AUTH_NOT_CONFIGURED` |
+| SPA route | 200 HTML | 200 HTML |
+
+Rewrites and path handling work in both apps, so the original path reaches the router. The admin function cannot
+reach the database. The likely cause is that `DATABASE_URL` is not set for the Production environment of
+`cirrus-tours-admin`.
+
+**Human:** set it in Vercel and redeploy. The orchestrator then re-runs the admin check and marks H2 resolved.
 
 ### H3 — Email sending · needed before T23 and T33 can send real mail
 

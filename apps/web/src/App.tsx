@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router';
+import { AboutPage } from './About';
 import BackgroundMusic from './BackgroundMusic';
 import { ChatButton, ChatPage } from './Chat';
 import { CheckoutPage } from './Checkout';
@@ -16,6 +17,7 @@ export default function App() {
       <ChatButton />
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/about" element={<AboutPage />} />
         <Route path="/tours" element={<ToursPage />} />
         <Route path="/tours/:tourId" element={<TourDetailPage />} />
         <Route path="/marketplace" element={<MarketplacePage />} />

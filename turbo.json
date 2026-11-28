@@ -8,7 +8,7 @@
       "env": ["VITE_*"]
     },
     "check-types": {
-      "dependsOn": ["^check-types"]
+      "dependsOn": ["^check-types", "^build"]
     },
     "lint": {
       "dependsOn": ["^lint"]

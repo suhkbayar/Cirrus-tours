@@ -65,10 +65,10 @@ function Hero() {
         <div className="hero-content">
           <p className="eyebrow hero-kicker"><span className="diamond" /> Mongolia Tours &amp; Travel Agency | Inbound and Outbound Tours</p>
           <h1 id="hero-title" tabIndex={-1}>
-            <span className="hero-line">Mongolia.</span>{' '}
-            <span className="hero-line hero-line--accent">Beyond the road.</span>
+            <span className="hero-line">Above the clouds,</span>{' '}
+            <span className="hero-line hero-line--accent">beyond the borders</span>
           </h1>
-          <p className="hero-description">Follow the dunes, ride the open steppe and share a pot of milk tea under the eternal blue sky.</p>
+          <p className="hero-description">Guided by the sky, unbound by maps. Experience the soulful beauty of Mongolia and the vast wonders beyond.</p>
           <div className="hero-actions">
             <Link className="button button--sky" to="/tours">Explore tours <ArrowUpRight size={19} aria-hidden="true" /></Link>
             <a className="hero-story-link" href="#stories"><span><ArrowDown size={17} aria-hidden="true" /></span> Discover Mongolia</a>

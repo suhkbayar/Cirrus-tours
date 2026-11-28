@@ -14,10 +14,30 @@ size: M
 Staff can edit contact details and payment instructions in the admin, without a redeploy. Today they are `VITE_*`
 build-time variables.
 
+## Ownership
+- `packages/db/src/schema/settings.ts` (new) and `packages/db/src/schema/index.ts` (one export line): the schema
+  allowlist for this session
+- `packages/db/src/settings.ts`, `packages/db/src/settings.test.ts`, `packages/db/src/index.ts`,
+  `packages/db/src/types.ts`
+- `apps/web/api/routes/**`, `apps/web/src/**`
+- `apps/admin/api/routes/**`, `apps/admin/src/**`
+
+## Migrations and the database
+After your track, and before every verify pass, the orchestrator runs:
+
+```
+yarn workspace @cirrus/db db:generate --name T07_settings
+yarn workspace @cirrus/db db:migrate
+```
+
+- Do not run them yourself. Never write under `packages/db/drizzle/`, and do not list it in your plan.
+- DB tests use keys and values they restore afterwards. They never leave a changed setting behind. Real
+  settings may already exist.
+
 ## Scope
 1. **Schema.** Add `site_settings` in `src/schema/settings.ts`:
    - `key text primary key`, `value jsonb not null`, `updated_at timestamptz`, `updated_by text`.
-   - Migration `<n>_T07_settings`.
+   - The orchestrator generates migration `<n>_T07_settings` from it.
 2. **Typed settings.** Define them in `packages/db/src/settings.ts` with a zod schema per key:
 
    | Key | Type | Public |
@@ -45,14 +65,26 @@ build-time variables.
      current `VITE_*` values while loading or on error, so nothing breaks offline.
 6. Write tests: validation per key, the public subset leaks no private keys, and a non-owner `PUT` returns 403.
 
-## Acceptance criteria
-- [ ] Changing `whatsappNumber` in the admin changes the chat button target on the web within the cache window.
-- [ ] `GET /api/settings` never contains `notifyEmails`, `bankTransferDetails` or `adminUrl`.
-- [ ] Root `build`, `check-types`, `lint` and `test` pass. The migration is applied to the database.
+## Out of scope
+- Removing the `VITE_*` variables. They stay as fallbacks.
+- Starting a dev server or calling a URL.
 
-## Verify
+## Acceptance criteria
+- [ ] `GET /api/settings` never contains `notifyEmails`, `bankTransferDetails`, `adminUrl` or `siteUrl`. A test
+      checks this.
+- [ ] A staff (non-owner) `PUT /api/admin/settings` returns 403, and an invalid value returns 422 with `fields`.
+- [ ] Root `build`, `check-types`, `lint` and `test` pass. The orchestrator's migration applies cleanly.
+
+Human check after the run (not part of the gate):
+- Changing `whatsappNumber` in the admin changes the chat button target on the web within the cache window.
+
+## Verification
+The orchestrator runs the migration steps above first. Then each command must exit 0 from the repo root:
+
 ```
-yarn workspace @cirrus/db db:migrate
-yarn build && yarn check-types && yarn lint && yarn test
+yarn install --frozen-lockfile
+yarn build
+yarn check-types
+yarn lint
+yarn test
 ```
-After merge: gate H5.
