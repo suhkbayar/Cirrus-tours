@@ -62,8 +62,8 @@ every human gate, are therefore done by the human between phases.
 
 | Phase | Pipeline | Sessions | Then, by the human |
 |---|---|---|---|
-| 1 | `cirrus-p1` | T01 → T02 + T03 (Codex) → T04 → T06 | **done**: run 39, merged in PR #2. H2: web passed, admin open (see decisions.md) |
-| 2 | `cirrus-p2` | T10 + T11 (Codex) → T05 → T12 → T07 | first close H2 (admin); afterwards set `BETTER_AUTH_*` in Vercel, H8 (`create-owner`), merge |
+| 1 | `cirrus-p1` | T01 → T02 + T03 (Codex) → T04 → T06 | **done**: run 39, merged in PR #2. H2 resolved 2026-11-28 |
+| 2 | `cirrus-p2` | T10 + T11 (Codex) → T05 → T12 → T07 | after the run: set `BETTER_AUTH_*` in Vercel, H8 (`create-owner`), merge |
 | 3+ | not written yet | T13 on | written after phase 2 is merged |
 
 Before `orchestrator run pipelines/cirrus-p1.yaml`, the working tree must hold the committed planning files and
