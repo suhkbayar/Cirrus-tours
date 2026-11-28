@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { desc, eq } from 'drizzle-orm';
 import { getDb } from './client.js';
-import { orderItems, orders, type DeliveryMethod, type OrderStatus, type PaymentMethod } from './schema.js';
+import { orderItems, orders, type DeliveryMethod, type OrderStatus, type PaymentMethod } from './schema/index.js';
 
 export type CreateOrderInput = {
   contact: { name: string; email: string; phone: string };

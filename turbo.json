@@ -13,6 +13,11 @@
     "lint": {
       "dependsOn": ["^lint"]
     },
+    "test": {
+      "dependsOn": ["^build"],
+      "passThroughEnv": ["DATABASE_URL", "DATABASE_URL_TEST"],
+      "outputs": []
+    },
     "dev": {
       "cache": false,
       "persistent": true
