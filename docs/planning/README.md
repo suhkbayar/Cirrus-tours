@@ -54,13 +54,17 @@ every human gate, are therefore done by the human between phases.
 - A session is one Claude task plus an optional Codex task that runs after it (`codex_task`, limited to the
   task file's `## File allowlist`). Task files carry `## Ownership` (Claude) or `## File allowlist` (Codex),
   `## Verification` (the gate commands, one per line, no pipes) and `## Out of scope`.
-- Agents cannot write `.env*` files or run `drizzle-kit`, migrate or seed scripts. Migrations and the seed run
-  between phases (H5, H6).
+- Agents cannot write `.env*` files or run `drizzle-kit`, migrate or seed scripts.
+  - From phase 2 on, a schema session lists `orchestrator_steps` in its pipeline: `db:generate --name <id>_<slug>`,
+    `db:migrate` and, for T10, `db:seed`.
+  - The orchestrator runs these steps itself, against the single pre-launch database, before every verify pass.
+  - Pre-launch, this covers H5 and H6. Agents still never write `packages/db/drizzle/**`.
 
 | Phase | Pipeline | Sessions | Then, by the human |
 |---|---|---|---|
 | 1 | `cirrus-p1` | T01 → T02 + T03 (Codex) → T04 → T06 | **done**: run 39, merged in PR #2. H2: web passed, admin open (see decisions.md) |
-| 2+ | not written yet | from T10 on | written after phase 1 is merged |
+| 2 | `cirrus-p2` | T10 + T11 (Codex) → T05 → T12 → T07 | first close H2 (admin); afterwards set `BETTER_AUTH_*` in Vercel, H8 (`create-owner`), merge |
+| 3+ | not written yet | T13 on | written after phase 2 is merged |
 
 Before `orchestrator run pipelines/cirrus-p1.yaml`, the working tree must hold the committed planning files and
 `apps/web/.env.example` and `apps/admin/.env.example`. Agents cannot create those two files.
