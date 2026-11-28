@@ -59,7 +59,7 @@ every human gate, are therefore done by the human between phases.
 
 | Phase | Pipeline | Sessions | Then, by the human |
 |---|---|---|---|
-| 1 | `cirrus-p1` | T01 → T02 + T03 (Codex) → T04 → T06 | review the handoffs, commit, PR, merge; set `apps/*/.env.local`; fill in the production URLs in context.md; H2 |
+| 1 | `cirrus-p1` | T01 → T02 + T03 (Codex) → T04 → T06 | **done**: run 39, merged in PR #2. H2: web passed, admin open (see decisions.md) |
 | 2+ | not written yet | from T10 on | written after phase 1 is merged |
 
 Before `orchestrator run pipelines/cirrus-p1.yaml`, the working tree must hold the committed planning files and
@@ -72,11 +72,11 @@ parallel. Recompute from `depends_on` if anything slips.
 
 | Id | Task | Depends on | Gates | Lock | Exec | Wave | Status |
 |---|---|---|---|---|---|---|---|
-| [T01](tasks/T01-server-kit.md) | `packages/server`: router, errors, validation, Vite dev plugin, Vitest | — | — | — | claude | 1 | todo |
-| [T02](tasks/T02-web-api-entry.md) | Web API entry, Vercel config, `/api/health` | T01 | — | — | claude | 2 | todo |
-| [T03](tasks/T03-admin-api-entry.md) | Admin API entry, Vercel config, `/api/health` | T01 | — | — | codex | 2 | todo |
-| [T06](tasks/T06-email-infra.md) | `packages/email`: Resend wrapper with dev fallback | T01 | D2 | — | claude | 2 | todo |
-| [T04](tasks/T04-db-structure-and-tests.md) | Split schema into modules, DB test harness | T01 | — | db-schema | claude | 3 | todo |
+| [T01](tasks/T01-server-kit.md) | `packages/server`: router, errors, validation, Vite dev plugin, Vitest | — | — | — | claude | 1 | done (PR #2) |
+| [T02](tasks/T02-web-api-entry.md) | Web API entry, Vercel config, `/api/health` | T01 | — | — | claude | 2 | done (PR #2) |
+| [T03](tasks/T03-admin-api-entry.md) | Admin API entry, Vercel config, `/api/health` | T01 | — | — | codex | 2 | done (PR #2) |
+| [T06](tasks/T06-email-infra.md) | `packages/email`: Resend wrapper with dev fallback | T01 | D2 | — | claude | 2 | done (PR #2) |
+| [T04](tasks/T04-db-structure-and-tests.md) | Split schema into modules, DB test harness | T01 | — | db-schema | claude | 3 | done (PR #2) |
 | [T10](tasks/T10-catalog-schema.md) | Catalog schema: tours, days, photos, departures, gear | T04 | D5 | db-schema | claude | 4 | todo |
 | [T05](tasks/T05-admin-auth.md) | Admin authentication and roles | T03, T04 | D1, H2 | db-schema | claude | 5 | todo |
 | [T11](tasks/T11-catalog-seed.md) | Seed catalog from `travel.ts` / `gear.ts` | T10 | — | — | codex | 5 | todo |
