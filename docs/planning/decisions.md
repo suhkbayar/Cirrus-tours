@@ -86,7 +86,7 @@ Recommendation: option 1, and revisit at launch.
    `apps/admin/.env.local`.
 2. Put the `test` connection string in `packages/db/.env` as `DATABASE_URL_TEST`.
 
-### H2 — The API runs on Vercel · after T02 and T03 merge · blocks T05 and T12 · status: web passed, admin open
+### H2 — The API runs on Vercel · after T02 and T03 merge · blocks T05 and T12 · status: resolved 2026-11-28
 
 1. **Web.** Once the production deployment finishes, the orchestrator itself runs
    `curl <web URL>/api/health` (URL in context.md → Infrastructure) and expects `{"ok":true,"db":"ok"}`.
@@ -99,16 +99,20 @@ Recommendation: option 1, and revisit at launch.
 
 | Check | Web | Admin |
 |---|---|---|
-| `/api/health` | 200 `{"ok":true,"db":"ok"}` | **503 `{"ok":false,"db":"unavailable"}`** |
+| `/api/health` | 200 `{"ok":true,"db":"ok"}` | 503 `{"ok":false,"db":"unavailable"}`, then 200 `{"ok":true,"db":"ok"}` after the fix |
 | `/api/nope` | 404 JSON `NOT_FOUND` | 404 JSON `NOT_FOUND` |
 | `/api/admin/x` | n/a | 503 `AUTH_NOT_CONFIGURED` |
 | SPA route | 200 HTML | 200 HTML |
 
-Rewrites and path handling work in both apps, so the original path reaches the router. The admin function cannot
-reach the database. The likely cause is that `DATABASE_URL` is not set for the Production environment of
-`cirrus-tours-admin`.
+Rewrites and path handling work in both apps, so the original path reaches the router.
 
-**Human:** set it in Vercel and redeploy. The orchestrator then re-runs the admin check and marks H2 resolved.
+**Admin fix (2026-11-28):**
+- **Cause:** `cirrus-tours-admin` had no environment variables at all.
+- **Fix:**
+  - The owner connected the Neon database `neon-lime-branch` to it through Vercel → Storage, for Preview and
+    Production. It is the same database that `cirrus-tours` uses.
+  - The owner then redeployed.
+- **Result:** after the redeploy, admin `/api/health` returned 200 `{"ok":true,"db":"ok"}`.
 
 ### H3 — Email sending · needed before T23 and T33 can send real mail
 
@@ -153,3 +157,4 @@ changes the password.
 | D3 | Vercel Blob | project owner (accepted recommendation) | 2026-11-28 |
 | D5 | Store EN (required) and MN (optional); public site and APIs English-only | project owner (accepted recommendation) | 2026-11-28 |
 | D6 | Rely on Neon's point-in-time restore for now; revisit before launch | project owner (accepted recommendation) | 2026-11-28 |
+| H2 | Both APIs run on Vercel and reach the database (admin after its Neon connection was added) | orchestrator check, owner fixed the admin env | 2026-11-28 |

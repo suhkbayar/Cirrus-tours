@@ -1,14 +1,13 @@
-import { createRouter, HttpError, type Middleware } from '@cirrus/server';
+import { createRouter } from '@cirrus/server';
+import { requireOwner, requireSession } from './lib/session.js';
 import { adminRoutes, publicRoutes } from './routes/index.js';
 
 const router = createRouter();
 for (const register of publicRoutes) register(router);
 
-const authNotConfigured: Middleware = () => {
-  throw new HttpError(503, 'AUTH_NOT_CONFIGURED', 'Admin sign-in is not set up yet.');
-};
-
-router.use('/api/admin', authNotConfigured); // T05: replace with requireSession
+// Guards run in registration order, before route lookup: sign-in first, then the owner-only prefixes.
+router.use('/api/admin', requireSession);
+router.use('/api/admin/staff', requireOwner);
 for (const register of adminRoutes) register(router);
 
 const handler = (request: Request) => router.handle(request);

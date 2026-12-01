@@ -44,7 +44,8 @@ Data the web reads today is static TypeScript:
 ## Infrastructure
 
 - **Database:** Neon Postgres, region `aws-ap-southeast-1` (Singapore), connected through the Vercel integration.
-  `DATABASE_URL` is set in both Vercel projects (Production and Preview).
+  `DATABASE_URL` comes from the Neon integration (database `neon-lime-branch`). That integration is connected to
+  both Vercel projects, for Preview and Production. Admin was connected on 2026-11-28, during H2.
 - **Pre-launch mode.** There is a single database, and `packages/db/.env` points at it too. There are no real users
   yet. See decisions.md → Mode for what that allows, and for the launch switch.
 - **Production URLs:**
