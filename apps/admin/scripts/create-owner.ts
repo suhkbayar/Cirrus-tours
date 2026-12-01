@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { authUser, getDb } from '@cirrus/db';
 import { eq } from 'drizzle-orm';
-import { createUser, hasCredentialAccount, normalizeEmail, resetCredentialPassword } from '../api/lib/users.js';
+import { createUser, hasCredentialAccount, normalizeEmail, resetCredentialPassword } from '../server/lib/users.js';
 
 export type CreateOwnerResult = {
   userId: string;

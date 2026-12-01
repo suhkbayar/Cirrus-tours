@@ -1,9 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@cirrus/db', () => ({ pingDb: vi.fn() }));
+// Keep the real exports (the auth tables are read when the API entry loads) and replace only pingDb.
+vi.mock('@cirrus/db', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@cirrus/db')>()),
+  pingDb: vi.fn(),
+}));
 
 import { pingDb } from '@cirrus/db';
-import { GET } from '../index.js';
+import { GET } from '../app.js';
 
 const request = () => new Request('http://localhost/api/health');
 

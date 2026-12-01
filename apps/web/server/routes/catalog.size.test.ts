@@ -14,7 +14,7 @@ const describeDb = process.env.DATABASE_URL ? describe : describe.skip;
 
 describeDb('GET /api/catalog size (real database)', () => {
   it('stays under 150 KB uncompressed with the seeded catalogue', async () => {
-    const { GET } = await import('../index.js');
+    const { GET } = await import('../app.js');
 
     const response = await GET(new Request('http://localhost/api/catalog'));
     const text = await response.text();

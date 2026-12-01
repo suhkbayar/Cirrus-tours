@@ -15,8 +15,8 @@ Checkout creates a real order. The server decides prices and the total, and the 
 checked against them.
 
 ## Ownership
-- `apps/web/api/routes/orders.ts` and `apps/web/api/routes/orders.test.ts` (new), and
-  `apps/web/api/routes/index.ts` (one registrar line)
+- `apps/web/server/routes/orders.ts` and `apps/web/server/routes/orders.test.ts` (new), and
+  `apps/web/server/routes/index.ts` (one registrar line)
 - `packages/db/src/orders.test.ts`: the one happy-path DB test
 
 No schema changes. Nothing else under `packages/**`, and nothing under `apps/web/src/**` (T13 owns it in this
@@ -24,7 +24,7 @@ session, and the checkout call is T21). `OrderRequest`, `OrderConfirmation`, `ge
 already exist. If one of them is missing something, stop and report it instead of changing it.
 
 ## Scope
-1. **Route.** `POST /api/orders` in `apps/web/api/routes/orders.ts`. The body is the existing `OrderRequest`, now in
+1. **Route.** `POST /api/orders` in `apps/web/server/routes/orders.ts`. The body is the existing `OrderRequest`, now in
    `@cirrus/db/types`.
 2. **zod schema.**
    - `items`: 1–30 lines, unique ids, quantity an integer from 1 to 20 (matching `maxQuantity` in

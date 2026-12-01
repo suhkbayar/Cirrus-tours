@@ -19,8 +19,8 @@ admin mock-up.
   allowlist for this session
 - `packages/db/src/bookings.ts` and `packages/db/src/bookings.test.ts` (new), and `packages/db/src/types.ts`
   (the `BookingRequest` and `BookingConfirmation` types) and `packages/db/src/index.ts` (one export line)
-- `apps/web/api/routes/bookings.ts` and `apps/web/api/routes/bookings.test.ts` (new), and
-  `apps/web/api/routes/index.ts` (one registrar line)
+- `apps/web/server/routes/bookings.ts` and `apps/web/server/routes/bookings.test.ts` (new), and
+  `apps/web/server/routes/index.ts` (one registrar line)
 
 Nothing under `apps/web/src/**` (T31) or `apps/admin/**` (T32).
 

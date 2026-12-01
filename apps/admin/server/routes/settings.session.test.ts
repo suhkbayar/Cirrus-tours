@@ -1,7 +1,7 @@
 import { getDb, siteSettings } from '@cirrus/db';
 import { eq } from 'drizzle-orm';
 import { afterEach, expect, it } from 'vitest';
-import { PUT } from '../index.js';
+import { PUT } from '../app.js';
 import { createUser } from '../lib/users.js';
 import { deleteUsersByEmail, describeDb, uniqueEmail } from '../test/db.js';
 import { call, cleanupRateLimits, errorCode, signIn } from '../test/helpers.js';

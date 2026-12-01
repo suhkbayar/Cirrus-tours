@@ -9,7 +9,7 @@ vi.mock('@cirrus/db', () => ({
 }));
 
 import { getPublishedTourBySlug, listActiveGear, listPublishedTours } from '@cirrus/db';
-import { GET } from '../index.js';
+import { GET } from '../app.js';
 
 const PUBLIC_CACHE = 'public, s-maxage=300, stale-while-revalidate=86400';
 

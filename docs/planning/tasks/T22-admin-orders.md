@@ -17,8 +17,8 @@ Staff can find orders, see everything needed to fulfil them, and move them throu
 This is the Codex track of session T40. You may create or change only these files:
 
 - `packages/db/src/orders.ts` and `packages/db/src/orders.test.ts`
-- `apps/admin/api/routes/orders.ts` and `apps/admin/api/routes/orders.test.ts` (new)
-- `apps/admin/api/routes/index.ts` (one entry in `adminRoutes`, next to the T40 entry)
+- `apps/admin/server/routes/orders.ts` and `apps/admin/server/routes/orders.test.ts` (new)
+- `apps/admin/server/routes/index.ts` (one entry in `adminRoutes`, next to the T40 entry)
 - `apps/admin/src/pages/Orders.tsx` (new) and `apps/admin/src/App.tsx` (replace the `orders` placeholder route)
 - `apps/admin/src/lib/orders.ts` and `apps/admin/src/lib/orders.test.ts` (new, optional: pure helpers such as
   the allowed-transition table and the WhatsApp link)

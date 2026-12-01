@@ -1,13 +1,3 @@
-import { createRouter } from '@cirrus/server';
-import { routes } from './routes/index.js';
-
-const router = createRouter();
-for (const register of routes) register(router);
-
-const handler = (request: Request) => router.handle(request);
-
-export const GET = handler;
-export const POST = handler;
-export const PUT = handler;
-export const PATCH = handler;
-export const DELETE = handler;
+// The only file under api/: Vercel turns every file in this folder into its own function, so the router and
+// its routes live in ../server and this entry only re-exports the method handlers.
+export { DELETE, GET, PATCH, POST, PUT } from '../server/app.js';

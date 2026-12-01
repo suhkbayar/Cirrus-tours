@@ -1,4 +1,4 @@
-import { DELETE, GET, PATCH, POST } from '../index.js';
+import { DELETE, GET, PATCH, POST } from '../app.js';
 import { deleteRateLimitFor, uniqueIp } from './db.js';
 
 const origin = 'http://localhost:5174';

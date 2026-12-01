@@ -26,7 +26,7 @@ This is the Codex track of session T20. You may create or change only these file
   keep the `regions` order check and map a literal fixture instead.
 - New `*.test.ts` files under `apps/web/src/`
 
-Do not run yarn or install packages. Nothing under `apps/web/api/**` or `packages/**`.
+Do not run yarn or install packages. Nothing under `apps/web/api/**`, `apps/web/server/**` or `packages/**`.
 
 ## Scope
 1. **Provider.** Add `src/catalog.tsx` with `CatalogProvider` and `useCatalog()`.

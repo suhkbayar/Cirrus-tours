@@ -9,7 +9,7 @@ vi.mock('@cirrus/db', async (importOriginal) => ({
 }));
 
 import { getSettings } from '@cirrus/db';
-import { GET } from '../index.js';
+import { GET } from '../app.js';
 
 const CACHE = 'public, s-maxage=300, stale-while-revalidate=3600';
 

@@ -18,15 +18,15 @@ Provide every write the tour list and editor (T41–T43) need, with validation a
   `packages/db/src/index.ts` (one export line)
 - `packages/db/src/catalog.ts`: only for rule 10 (the public DTO price falls back to the minimum upcoming
   departure price)
-- `apps/admin/api/routes/tours.ts` and `apps/admin/api/routes/tours.test.ts` (new), and
-  `apps/admin/api/routes/index.ts` (one entry in `adminRoutes`)
+- `apps/admin/server/routes/tours.ts` and `apps/admin/server/routes/tours.test.ts` (new), and
+  `apps/admin/server/routes/index.ts` (one entry in `adminRoutes`)
 
 No schema changes: every column this task needs exists since T10. Nothing under `apps/admin/src/**` (T41).
 `packages/db/src/orders.ts` and the admin orders files belong to T22, the Codex track of this session.
 
 ## Scope
 Put the DB functions in `packages/db/src/admin-tours.ts`, and the routes under `/api/admin/tours` in
-`apps/admin/api/routes/tours.ts`.
+`apps/admin/server/routes/tours.ts`.
 
 1. **List.** `GET /tours?status` returns rows with:
    - id, slug, status, `nameEn`, region, days, `priceFromCents`

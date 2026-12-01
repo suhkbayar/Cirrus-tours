@@ -63,9 +63,13 @@ Data the web reads today is static TypeScript:
 - **One function per app.** Each app has a single Vercel Function at `api/index.ts`. `vercel.json` rewrites
   `/api/(.*)` to it, and a small router in `@cirrus/server` dispatches on method and path. Keeping one function
   per app avoids the per-deployment function limits and cold starts of many small functions.
+- **Only `api/index.ts` lives under `api/`.** Vercel turns every file in `api/` into its own function, tests and
+  helpers included. `api/index.ts` only re-exports the handlers from `server/app.ts`; the router, routes, auth,
+  helpers and every API test live under `server/`. `server/vercel-entry.test.ts` fails if anything else lands in
+  `api/`. (Fixed 2026-12-01: 18 extra files in `apps/admin/api/` made every phase 2 admin deployment fail.)
 - **Web-standard handlers.** Handlers take a `Request` and return a `Response`. The entry exports `GET`, `POST`,
   `PUT`, `PATCH` and `DELETE`, all bound to the router.
-- **Route modules.** Each feature adds a file under `api/routes/` and registers it in `api/routes/index.ts`.
+- **Route modules.** Each feature adds a file under `server/routes/` and registers it in `server/routes/index.ts`.
   Merge conflicts in that registry are expected and trivial.
 - **Path namespaces.** Public routes live under `/api/...` in `apps/web`. Admin routes live under `/api/admin/...`
   in `apps/admin`, and every one of them requires a session (T05).

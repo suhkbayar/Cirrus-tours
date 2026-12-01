@@ -5,7 +5,7 @@ import { bigint, boolean, check, index, integer, pgTable, text, timestamp } from
  * Better Auth core tables (better-auth 1.7) plus the `role` and `disabled` additional fields on user.
  * TypeScript names carry an `auth` prefix so they never clash with future domain tables; the SQL
  * names are the ones Better Auth expects (`user`, `session`, `account`, `verification`, `rate_limit`).
- * The adapter is given this mapping explicitly in apps/admin/api/auth.ts.
+ * The adapter is given this mapping explicitly in apps/admin/server/auth.ts.
  */
 
 export const authUser = pgTable(

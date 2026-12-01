@@ -5,7 +5,7 @@ vi.mock('@cirrus/db', async (importOriginal) => ({
   pingDb: vi.fn(),
 }));
 
-import { DELETE, GET, PATCH, POST, PUT } from './index.js';
+import { DELETE, GET, PATCH, POST, PUT } from './app.js';
 
 async function expectAuthNotConfigured(response: Response) {
   expect(response.status).toBe(503);

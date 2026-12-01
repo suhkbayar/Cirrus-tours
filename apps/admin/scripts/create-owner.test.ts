@@ -1,9 +1,9 @@
 import { authAccount, authUser, getDb } from '@cirrus/db';
 import { eq } from 'drizzle-orm';
 import { afterEach, expect, it } from 'vitest';
-import { createUser } from '../api/lib/users.js';
-import { deleteUsersByEmail, describeDb, uniqueEmail } from '../api/test/db.js';
-import { call, cleanupRateLimits, signIn } from '../api/test/helpers.js';
+import { createUser } from '../server/lib/users.js';
+import { deleteUsersByEmail, describeDb, uniqueEmail } from '../server/test/db.js';
+import { call, cleanupRateLimits, signIn } from '../server/test/helpers.js';
 import { createOwner } from './create-owner.js';
 
 const emails: string[] = [];

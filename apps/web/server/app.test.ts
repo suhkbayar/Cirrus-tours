@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@cirrus/db', () => ({ pingDb: vi.fn() }));
 
-import { GET, POST } from './index.js';
+import { GET, POST } from './app.js';
 
 describe('web API entry', () => {
   it('returns a JSON 404 in the shared error shape for an unknown path', async () => {
