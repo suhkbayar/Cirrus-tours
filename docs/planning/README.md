@@ -63,7 +63,7 @@ every human gate, are therefore done by the human between phases. The human comm
 | Phase | Pipeline | Sessions | Then, by the human |
 |---|---|---|---|
 | 1 | `cirrus-p1` | T01 → T02 + T03 (Codex) → T04 → T06 | **done**: run 39, merged in PR #2. H2 resolved 2026-11-28 |
-| 2 | `cirrus-p2` | T10 + T11 (Codex) → T05 → T12 → T07 | **done**: merged in PR #4, migrations 0001–0003 applied, `db:seed --expect-noop` clean (2026-12-01). Still open: `BETTER_AUTH_*` in Vercel, H8 (`create-owner`), H2 path checks for the new routes |
+| 2 | `cirrus-p2` | T10 + T11 (Codex) → T05 → T12 → T07 | **done**: merged in PR #4, migrations 0001–0003 applied, `db:seed --expect-noop` clean (2026-12-01). `BETTER_AUTH_*` set, H2 path checks and H8 done 2026-12-01 |
 | 3 | `cirrus-p3` | T20 + T13 (Codex) → T40 + T22 (Codex) → T30 | after the run: T13 screenshot comparison, commit to `main`. Migration 0004 (T30) is applied by the run |
 | 4+ | not written yet | T14, T21, T41, T50 on | written after phase 3 is on `main` |
 

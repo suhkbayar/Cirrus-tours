@@ -141,7 +141,7 @@ Run `yarn workspace @cirrus/db db:seed` once.
 
 Vercel Hobby is for non-commercial use, so both projects move to Pro before the site takes real orders.
 
-### H8 — First owner account · after T05 is deployed
+### H8 — First owner account · after T05 is deployed · status: resolved 2026-12-01
 
 The orchestrator asks the human for the owner's name and email, then runs the T05 bootstrap script once. It hands
 the temporary password to the human only, and does not write it to any file, commit or PR. The owner signs in and
@@ -158,3 +158,5 @@ changes the password.
 | D5 | Store EN (required) and MN (optional); public site and APIs English-only | project owner (accepted recommendation) | 2026-11-28 |
 | D6 | Rely on Neon's point-in-time restore for now; revisit before launch | project owner (accepted recommendation) | 2026-11-28 |
 | H2 | Both APIs run on Vercel and reach the database (admin after its Neon connection was added) | orchestrator check, owner fixed the admin env | 2026-11-28 |
+| H2 (auth) | `/api/auth/*`, `/api/catalog`, `/api/tours/:slug`, `/api/settings` keep their path on Vercel; admin `BETTER_AUTH_*` set for Production | curl checks after commit `f880178`, owner set the variables | 2026-12-01 |
+| H8 | First owner created with `create-owner` against the pre-launch DB; temporary password handed to the owner only | owner + Claude | 2026-12-01 |
