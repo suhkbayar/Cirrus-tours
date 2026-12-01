@@ -14,6 +14,33 @@ size: M
 A trip-planner submission becomes a booking request that staff can act on. This is the "Bookings" area of the
 admin mock-up.
 
+## Ownership
+- `packages/db/src/schema/bookings.ts` (new) and `packages/db/src/schema/index.ts` (one export line): the schema
+  allowlist for this session
+- `packages/db/src/bookings.ts` and `packages/db/src/bookings.test.ts` (new), and `packages/db/src/types.ts`
+  (the `BookingRequest` and `BookingConfirmation` types) and `packages/db/src/index.ts` (one export line)
+- `apps/web/api/routes/bookings.ts` and `apps/web/api/routes/bookings.test.ts` (new), and
+  `apps/web/api/routes/index.ts` (one registrar line)
+
+Nothing under `apps/web/src/**` (T31) or `apps/admin/**` (T32).
+
+## Migrations and the database
+The orchestrator generates and applies the migration itself. After the Claude track, and before every verify
+pass, it runs:
+
+```
+yarn workspace @cirrus/db db:generate --name T30_bookings
+yarn workspace @cirrus/db db:migrate
+```
+
+- You write only the Drizzle schema in TypeScript. Do not run `db:generate`, `db:migrate`, `db:push` or
+  `drizzle-kit`.
+- Never write, edit or delete anything under `packages/db/drizzle/`, and do not list those files in your plan.
+- The migration is applied to the single pre-launch database (decisions.md → Mode). The DB tests run against it
+  after that. Tests create rows with unique values and delete exactly those rows.
+- Do not read or print `packages/db/.env` or `DATABASE_URL`.
+- Every check in the scope must be expressible in Drizzle, so the generated SQL needs no hand edits.
+
 ## Scope
 1. **Schema** in `src/schema/bookings.ts`, then migration `<n>_T30_bookings`.
    - Enums:
@@ -53,9 +80,14 @@ admin mock-up.
 - [ ] Bookings referencing a draft tour or another tour's departure are rejected with 422.
 - [ ] Root `build`, `check-types`, `lint` and `test` pass.
 
-## Verify
+## Verification
+The orchestrator runs the migration steps above first. Then each command must exit 0 from the repo root:
+
 ```
-yarn workspace @cirrus/db db:generate --name T30_bookings && yarn workspace @cirrus/db db:migrate
-yarn build && yarn check-types && yarn lint && yarn test
+yarn install --frozen-lockfile
+yarn workspace @cirrus/db test
+yarn build
+yarn check-types
+yarn lint
+yarn test
 ```
-After merge: gate H5.

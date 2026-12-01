@@ -14,6 +14,20 @@ size: L
 `apps/web` renders tours and gear from `/api/catalog` instead of the static arrays, so admin edits reach the site.
 Visible behaviour and design stay the same.
 
+## File allowlist
+This is the Codex track of session T20. You may create or change only these files:
+
+- `apps/web/src/catalog.tsx` (new) and `apps/web/src/main.tsx`
+- `apps/web/src/Home.tsx`, `TravelPages.tsx`, `Planner.tsx`, `Chat.tsx`, `DestinationMap.tsx`,
+  `ItineraryGallery.tsx`, `Site.tsx`, `About.tsx`, `Marketplace.tsx`, `Checkout.tsx` (all under `apps/web/src/`)
+- `apps/web/src/components/**`
+- `apps/web/src/travel.ts`, `apps/web/src/gear.ts`, `apps/web/src/gear-cart.ts`
+- `apps/web/src/catalog-dto.test.ts`: it maps `tours[0]` and `gear[0]` onto the DTOs. Once the arrays are gone,
+  keep the `regions` order check and map a literal fixture instead.
+- New `*.test.ts` files under `apps/web/src/`
+
+Do not run yarn or install packages. Nothing under `apps/web/api/**` or `packages/**`.
+
 ## Scope
 1. **Provider.** Add `src/catalog.tsx` with `CatalogProvider` and `useCatalog()`.
    - It fetches `/api/catalog` once at app start and exposes `{ tours, gear, refresh() }`.
@@ -43,7 +57,7 @@ Visible behaviour and design stay the same.
    - Delete the `tours` array from `travel.ts` and the `gear` array from `gear.ts`. Keep the types, `regions`
      (with photos and descriptions), `seasons`, `lengths`, `stories`, `questions` and the helpers.
    - Tour-detail routes for an unknown slug show the existing not-found page.
-7. **Dev fallback.** None. The site requires the API. Document `yarn dev` with `.env.local` in the PR.
+7. **Dev fallback.** None. The site requires the API. Document `yarn dev` with `.env.local` in the handoff.
 
 ## Out of scope
 New UI such as prices and departures (T14). The checkout API call (T21).
@@ -55,8 +69,16 @@ New UI such as prices and departures (T14). The checkout API call (T21).
 - [ ] A cart saved before the change still restores after a reload.
 - [ ] Root `build`, `check-types`, `lint` and `test` pass.
 
-## Verify
+## Verification
+Same session gate as T20:
+
 ```
-yarn build && yarn check-types && yarn lint && yarn test
-yarn workspace @cirrus/web dev   # click through every route listed above
+yarn install --frozen-lockfile
+yarn build
+yarn check-types
+yarn lint
+yarn test
 ```
+
+After the run, by the human: `yarn workspace @cirrus/web dev`, then click through every route listed in the
+acceptance criteria and compare with the screenshots taken before.

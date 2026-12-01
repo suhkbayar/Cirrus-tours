@@ -14,6 +14,15 @@ size: M
 Checkout creates a real order. The server decides prices and the total, and the browser's numbers are only
 checked against them.
 
+## Ownership
+- `apps/web/api/routes/orders.ts` and `apps/web/api/routes/orders.test.ts` (new), and
+  `apps/web/api/routes/index.ts` (one registrar line)
+- `packages/db/src/orders.test.ts`: the one happy-path DB test
+
+No schema changes. Nothing else under `packages/**`, and nothing under `apps/web/src/**` (T13 owns it in this
+session, and the checkout call is T21). `OrderRequest`, `OrderConfirmation`, `getGearByIds` and `createOrder`
+already exist. If one of them is missing something, stop and report it instead of changing it.
+
 ## Scope
 1. **Route.** `POST /api/orders` in `apps/web/api/routes/orders.ts`. The body is the existing `OrderRequest`, now in
    `@cirrus/db/types`.
@@ -51,8 +60,16 @@ Emails (T23), rate limiting and honeypot (T70), and payments (D4).
 - [ ] The response never echoes contact details back.
 - [ ] Root `build`, `check-types`, `lint` and `test` pass.
 
-## Verify
+## Verification
+Each command must exit 0 from the repo root:
+
 ```
-yarn build && yarn check-types && yarn lint && yarn test
-curl -s -XPOST localhost:5173/api/orders -H 'content-type: application/json' -d '{"items":[]}'   # 422
+yarn install --frozen-lockfile
+yarn build
+yarn check-types
+yarn lint
+yarn test
 ```
+
+After the run, by the human: `curl -s -XPOST localhost:5173/api/orders -H 'content-type: application/json' -d '{"items":[]}'`
+returns 422.

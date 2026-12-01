@@ -13,6 +13,19 @@ size: M
 ## Goal
 Staff can find orders, see everything needed to fulfil them, and move them through their statuses.
 
+## File allowlist
+This is the Codex track of session T40. You may create or change only these files:
+
+- `packages/db/src/orders.ts` and `packages/db/src/orders.test.ts`
+- `apps/admin/api/routes/orders.ts` and `apps/admin/api/routes/orders.test.ts` (new)
+- `apps/admin/api/routes/index.ts` (one entry in `adminRoutes`, next to the T40 entry)
+- `apps/admin/src/pages/Orders.tsx` (new) and `apps/admin/src/App.tsx` (replace the `orders` placeholder route)
+- `apps/admin/src/lib/orders.ts` and `apps/admin/src/lib/orders.test.ts` (new, optional: pure helpers such as
+  the allowed-transition table and the WhatsApp link)
+
+Do not run yarn or install packages. No schema changes. Use the existing UI components in
+`apps/admin/src/components/**` without changing them.
+
 ## Scope
 1. **DB functions** in `packages/db/src/orders.ts`:
    - Extend `listOrders` with `status?`, a `q?` search (code, email or name, case-insensitive), cursor pagination
@@ -46,7 +59,13 @@ Staff can find orders, see everything needed to fulfil them, and move them throu
 - [ ] Invalid transitions cannot be triggered from the UI and are rejected by the API.
 - [ ] Root `build`, `check-types`, `lint` and `test` pass.
 
-## Verify
+## Verification
+Same session gate as T40:
+
 ```
-yarn build && yarn check-types && yarn lint && yarn test
+yarn install --frozen-lockfile
+yarn build
+yarn check-types
+yarn lint
+yarn test
 ```

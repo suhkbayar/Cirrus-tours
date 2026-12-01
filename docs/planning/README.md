@@ -20,8 +20,8 @@ Read in this order:
 2. **Lock.** `db-schema` is the only hard lock: tasks holding it add a Drizzle migration, and two of them in
    flight at once produce clashing migration numbers. Run them one at a time, each merged before the next starts.
    Other overlaps (route registries, admin nav) are one-line merge conflicts; resolve them on merge.
-3. **Branch.** One branch per task, named `task/<id>-<slug>` (for example `task/T20-orders-api`), cut from the
-   latest `main`.
+3. **No branches.** Work directly on `main` (project owner, 2026-12-01). Pull the latest `main` before a task
+   starts, and do not cut task or feature branches.
 4. **Choose the executor.** `executor` in each task is a suggestion. Confirm it with the `codex-delegate` skill:
    mechanical, well-specified, multi-file work goes to Codex; auth, money, schema and anything logic-heavy stays
    with Claude.
@@ -30,13 +30,13 @@ Read in this order:
 6. **Verify before merge.** Run the task's `Verify` block yourself. A task is `done` only when every acceptance
    criterion is checked and `yarn build`, `yarn check-types`, `yarn lint` and `yarn test` pass from the repo root.
 7. **Merge and roll out.**
-   - Open a PR and merge it to `main`. Merging deploys to production.
+   - Commit to `main` and push. Pushing deploys to production, so the step 6 checks must pass first.
    - If the task added a migration, run `yarn workspace @cirrus/db db:migrate` right after the merge (H5).
    - After T11, run the seed (H6).
    - Record both in the status table.
    - The project is in **pre-launch mode** (decisions.md → Mode), so this needs no human. At the launch switch it
      becomes a human gate again.
-8. **Update the status table below** in the same PR as the task: `todo` → `in-progress` → `review` → `done`, or
+8. **Update the status table below** in the same commit as the task: `todo` → `in-progress` → `review` → `done`, or
    `blocked: <reason>`.
 
 Stop and ask the human when: a gate is unresolved, a task's spec contradicts the code you find, a task would need
@@ -46,7 +46,7 @@ a new third-party service or paid plan not listed in decisions.md, or verificati
 
 The plan runs in **phases**, each one pipeline in `artificial-agent-v1/pipelines/cirrus-p<N>.yaml`. That
 orchestrator never commits, branches, merges, migrates, seeds or deploys. Protocol steps 3, 7 and 8 above, and
-every human gate, are therefore done by the human between phases.
+every human gate, are therefore done by the human between phases. The human commits the run's result to `main`.
 
 - `plan_dir` is `docs/planning`. Session ids are the task ids, and each session writes `handoff-<id>.md` here
   (for example `handoff-t01.md`, first line `STATUS: DONE|BLOCKED`). Autonomous choices go to
@@ -63,8 +63,9 @@ every human gate, are therefore done by the human between phases.
 | Phase | Pipeline | Sessions | Then, by the human |
 |---|---|---|---|
 | 1 | `cirrus-p1` | T01 → T02 + T03 (Codex) → T04 → T06 | **done**: run 39, merged in PR #2. H2 resolved 2026-11-28 |
-| 2 | `cirrus-p2` | T10 + T11 (Codex) → T05 → T12 → T07 | **review**: run complete, every handoff `STATUS: DONE`, migrations 0001–0003 applied. Still to do: set `BETTER_AUTH_*` in Vercel, H8 (`create-owner`), `db:seed --expect-noop`, H2 path checks on Vercel, merge |
-| 3+ | not written yet | T13 on | written after phase 2 is merged |
+| 2 | `cirrus-p2` | T10 + T11 (Codex) → T05 → T12 → T07 | **done**: merged in PR #4, migrations 0001–0003 applied, `db:seed --expect-noop` clean (2026-12-01). Still open: `BETTER_AUTH_*` in Vercel, H8 (`create-owner`), H2 path checks for the new routes |
+| 3 | `cirrus-p3` | T20 + T13 (Codex) → T40 + T22 (Codex) → T30 | after the run: T13 screenshot comparison, commit to `main`. Migration 0004 (T30) is applied by the run |
+| 4+ | not written yet | T14, T21, T41, T50 on | written after phase 3 is on `main` |
 
 Before `orchestrator run pipelines/cirrus-p1.yaml`, the working tree must hold the committed planning files and
 `apps/web/.env.example` and `apps/admin/.env.example`. Agents cannot create those two files.
@@ -81,16 +82,16 @@ parallel. Recompute from `depends_on` if anything slips.
 | [T03](tasks/T03-admin-api-entry.md) | Admin API entry, Vercel config, `/api/health` | T01 | — | — | codex | 2 | done (PR #2) |
 | [T06](tasks/T06-email-infra.md) | `packages/email`: Resend wrapper with dev fallback | T01 | D2 | — | claude | 2 | done (PR #2) |
 | [T04](tasks/T04-db-structure-and-tests.md) | Split schema into modules, DB test harness | T01 | — | db-schema | claude | 3 | done (PR #2) |
-| [T10](tasks/T10-catalog-schema.md) | Catalog schema: tours, days, photos, departures, gear | T04 | D5 | db-schema | claude | 4 | review (phase 2) |
-| [T05](tasks/T05-admin-auth.md) | Admin authentication and roles | T03, T04 | D1, H2 | db-schema | claude | 5 | review (phase 2) |
-| [T11](tasks/T11-catalog-seed.md) | Seed catalog from `travel.ts` / `gear.ts` | T10 | — | — | codex | 5 | review (phase 2) |
-| [T12](tasks/T12-public-catalog-api.md) | Public catalog API with CDN caching | T02, T10 | H2 | — | claude | 5 | review (phase 2) |
-| [T07](tasks/T07-site-settings.md) | Site settings: table, APIs, admin page, web wiring | T02, T05 | — | db-schema | claude | 6 | review (phase 2) |
-| [T13](tasks/T13-web-catalog-from-api.md) | Web reads tours and gear from the API | T11, T12 | — | — | codex | 6 | todo |
-| [T20](tasks/T20-orders-api.md) | `POST /api/orders` with server-side pricing | T02, T11 | — | — | claude | 6 | todo |
-| [T22](tasks/T22-admin-orders.md) | Admin orders: list, detail, status | T05 | — | — | codex | 6 | todo |
-| [T40](tasks/T40-admin-tours-api.md) | Admin tours API: CRUD, days, departures | T05, T10 | — | — | claude | 6 | todo |
-| [T30](tasks/T30-bookings-backend.md) | Bookings schema and `POST /api/bookings` | T02, T10 | — | db-schema | claude | 7 | todo |
+| [T10](tasks/T10-catalog-schema.md) | Catalog schema: tours, days, photos, departures, gear | T04 | D5 | db-schema | claude | 4 | done (PR #4) |
+| [T05](tasks/T05-admin-auth.md) | Admin authentication and roles | T03, T04 | D1, H2 | db-schema | claude | 5 | done (PR #4) |
+| [T11](tasks/T11-catalog-seed.md) | Seed catalog from `travel.ts` / `gear.ts` | T10 | — | — | codex | 5 | done (PR #4) |
+| [T12](tasks/T12-public-catalog-api.md) | Public catalog API with CDN caching | T02, T10 | H2 | — | claude | 5 | done (PR #4) |
+| [T07](tasks/T07-site-settings.md) | Site settings: table, APIs, admin page, web wiring | T02, T05 | — | db-schema | claude | 6 | done (PR #4) |
+| [T13](tasks/T13-web-catalog-from-api.md) | Web reads tours and gear from the API | T11, T12 | — | — | codex | 6 | todo (phase 3) |
+| [T20](tasks/T20-orders-api.md) | `POST /api/orders` with server-side pricing | T02, T11 | — | — | claude | 6 | todo (phase 3) |
+| [T22](tasks/T22-admin-orders.md) | Admin orders: list, detail, status | T05 | — | — | codex | 6 | todo (phase 3) |
+| [T40](tasks/T40-admin-tours-api.md) | Admin tours API: CRUD, days, departures | T05, T10 | — | — | claude | 6 | todo (phase 3) |
+| [T30](tasks/T30-bookings-backend.md) | Bookings schema and `POST /api/bookings` | T02, T10 | — | db-schema | claude | 7 | todo (phase 3) |
 | [T14](tasks/T14-web-tour-pricing.md) | Web shows tour prices and departures | T13 | — | — | codex | 7 | todo |
 | [T21](tasks/T21-web-checkout.md) | Web checkout calls the orders API | T13, T20 | — | — | codex | 7 | todo |
 | [T41](tasks/T41-admin-tours-list.md) | Admin tours list page | T40 | — | — | codex | 7 | todo |

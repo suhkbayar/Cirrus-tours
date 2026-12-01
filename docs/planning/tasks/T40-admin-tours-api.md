@@ -13,6 +13,17 @@ size: L
 ## Goal
 Provide every write the tour list and editor (T41–T43) need, with validation and safe concurrent editing.
 
+## Ownership
+- `packages/db/src/admin-tours.ts` and `packages/db/src/admin-tours.test.ts` (new), and
+  `packages/db/src/index.ts` (one export line)
+- `packages/db/src/catalog.ts`: only for rule 10 (the public DTO price falls back to the minimum upcoming
+  departure price)
+- `apps/admin/api/routes/tours.ts` and `apps/admin/api/routes/tours.test.ts` (new), and
+  `apps/admin/api/routes/index.ts` (one entry in `adminRoutes`)
+
+No schema changes: every column this task needs exists since T10. Nothing under `apps/admin/src/**` (T41).
+`packages/db/src/orders.ts` and the admin orders files belong to T22, the Codex track of this session.
+
 ## Scope
 Put the DB functions in `packages/db/src/admin-tours.ts`, and the routes under `/api/admin/tours` in
 `apps/admin/api/routes/tours.ts`.
@@ -69,7 +80,13 @@ Put the DB functions in `packages/db/src/admin-tours.ts`, and the routes under `
 - [ ] Two concurrent saves: the second gets 409, and nothing is lost silently.
 - [ ] Root `build`, `check-types`, `lint` and `test` pass.
 
-## Verify
+## Verification
+Each command must exit 0 from the repo root:
+
 ```
-yarn build && yarn check-types && yarn lint && yarn test
+yarn install --frozen-lockfile
+yarn build
+yarn check-types
+yarn lint
+yarn test
 ```
