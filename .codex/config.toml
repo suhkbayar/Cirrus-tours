@@ -1,0 +1,9 @@
+[mcp_servers.memory]
+command = "npx"
+args = [
+    "-y",
+    "@modelcontextprotocol/server-memory",
+]
+
+[mcp_servers.memory.env]
+MEMORY_FILE_PATH = "/Users/tsengelbaatarsuhkbayar/Documents/my-memory/memory.jsonl"
