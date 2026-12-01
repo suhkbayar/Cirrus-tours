@@ -3,6 +3,7 @@ import { ArrowUpRight, MessageCircle, SendHorizontal } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router';
 import { Page } from './TravelPages';
+import { useSiteSettings, type SiteContact } from './lib/site-settings';
 import { questions, regions, tours } from './travel';
 
 /** `to` is a site path, or a full https URL for WhatsApp and Messenger (opened in a new tab). */
@@ -12,16 +13,21 @@ type Message = { id: number; from: 'guide' | 'you'; text: string; links?: ChatLi
 const storageKey = 'cirrus-chat';
 const chatPath = '/chat';
 const suggestions = ['When should I visit?', 'Show me the tours', 'What is a ger stay like?', 'Travel from Mongolia', 'Talk to a person'];
-// Set VITE_WHATSAPP_NUMBER (international format, digits only, e.g. 97699112233) and VITE_MESSENGER_PAGE
-// (the Facebook page's username) to turn the buttons on. Until then they show as "Coming soon".
-const whatsappNumber = import.meta.env.VITE_WHATSAPP_NUMBER?.replace(/\D/g, '');
-const messengerPage = import.meta.env.VITE_MESSENGER_PAGE?.trim();
-const channels = [
-  { id: 'whatsapp', label: 'WhatsApp', Icon: IconBrandWhatsapp, href: whatsappNumber && 'https://wa.me/' + whatsappNumber },
-  { id: 'messenger', label: 'Messenger', Icon: IconBrandMessenger, href: messengerPage && 'https://m.me/' + encodeURIComponent(messengerPage) },
-];
+/**
+ * WhatsApp and Messenger channels. The numbers come from the admin's Settings page (via useSiteSettings), with
+ * VITE_WHATSAPP_NUMBER (international format, digits only, e.g. 97699112233) and VITE_MESSENGER_PAGE (the
+ * Facebook page's username) as fallbacks. A channel with no value shows as "Coming soon".
+ */
+function buildChannels({ whatsappNumber, messengerPage }: SiteContact) {
+  return [
+    { id: 'whatsapp', label: 'WhatsApp', Icon: IconBrandWhatsapp, href: whatsappNumber && 'https://wa.me/' + whatsappNumber },
+    { id: 'messenger', label: 'Messenger', Icon: IconBrandMessenger, href: messengerPage && 'https://m.me/' + encodeURIComponent(messengerPage) },
+  ];
+}
 /** Chat replies that need a person point here; empty until the channels are configured. */
-const personLinks: ChatLink[] = channels.flatMap(({ label, href }) => href ? [{ label: 'Message us on ' + label, to: href }] : []);
+function buildPersonLinks(contact: SiteContact): ChatLink[] {
+  return buildChannels(contact).flatMap(({ label, href }) => href ? [{ label: 'Message us on ' + label, to: href }] : []);
+}
 const plannerLink: ChatLink = { label: 'Open the trip planner', to: '/plan' };
 
 const welcome: Message = {
@@ -57,7 +63,7 @@ function readMessages(): Message[] {
 const has = (text: string, ...words: string[]) => words.some((word) => text.includes(word));
 
 /** Answers from the site's own tour data. There is no live agent behind the chat yet. */
-function reply(input: string): Omit<Message, 'id' | 'from'> {
+function reply(input: string, personLinks: ChatLink[]): Omit<Message, 'id' | 'from'> {
   const text = input.toLowerCase();
   const tour = tours.find((entry) => text.includes(entry.name.toLowerCase()) || text.includes(entry.id.replace(/-/g, ' ')));
   if (tour) {
@@ -103,8 +109,9 @@ function reply(input: string): Omit<Message, 'id' | 'from'> {
   };
 }
 
-/** WhatsApp and Messenger buttons; shown as "Coming soon" until their env variables are set. */
+/** WhatsApp and Messenger buttons; shown as "Coming soon" until they are set in the admin (or the env variables). */
 function ChannelLinks({ compact = false }: { compact?: boolean }) {
+  const channels = buildChannels(useSiteSettings());
   const iconSize = compact ? 18 : 22;
   return (
     <div className={'chat-channel-list' + (compact ? ' chat-channel-list--compact' : '')}>
@@ -127,6 +134,7 @@ export function ChatPage() {
   const [typing, setTyping] = useState(false);
   const log = useRef<HTMLOListElement>(null);
   const timer = useRef(0);
+  const personLinks = buildPersonLinks(useSiteSettings());
 
   useEffect(() => {
     try {
@@ -146,7 +154,7 @@ export function ChatPage() {
     setDraft('');
     setTyping(true);
     timer.current = window.setTimeout(() => {
-      setMessages((current) => [...current, { id: Date.now(), from: 'guide', ...reply(value) }]);
+      setMessages((current) => [...current, { id: Date.now(), from: 'guide', ...reply(value, personLinks) }]);
       setTyping(false);
     }, 650);
   }

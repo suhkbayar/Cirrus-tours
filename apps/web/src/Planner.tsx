@@ -1,3 +1,4 @@
+import { INTERESTS } from '@cirrus/db/types';
 import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Check, ChevronDown, Clipboard, Download, Heart, MapPin, MessageCircle, Minus, Plane, Plus, ShoppingBag, Timer, Users } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { DayPicker, type DateRange } from 'react-day-picker';
@@ -6,14 +7,12 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { GearGrid } from './components/GearGrid';
 import { formatPrice, recommendGear, seasonOf, type SeasonId } from './gear';
 import { setGearQuantity, summarizeCart, useGearCart } from './gear-cart';
+import { useSiteSettings } from './lib/site-settings';
 import { PhotoImage } from './Site';
 import { Page } from './TravelPages';
 import { photos, regions, tours } from './travel';
 
-const interestOptions = [
-  'Horse riding', 'Ger stays', 'Nomad families', 'Wildlife', 'Photography',
-  'Hiking', 'Naadam & festivals', 'Local food', 'Comfort stays', 'Family-friendly',
-];
+const interestOptions = INTERESTS;
 const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const dayMs = 24 * 60 * 60 * 1000;
 
@@ -107,7 +106,7 @@ function Planner({ query }: { query: URLSearchParams }) {
   const [twoMonths, datePanel] = useFitsTwoMonths();
   const calendarId = useId();
   const gift = query.get('gift') === 'yes';
-  const email = import.meta.env.VITE_INQUIRY_EMAIL?.trim();
+  const { inquiryEmail: email } = useSiteSettings();
   const tour = direction === 'inbound' ? tours.find((entry) => entry.id === tourId) : undefined;
   const region = regions.find((entry) => entry.id === tour?.region);
   const heroPhoto = tour?.photo ?? photos.sunset;

@@ -8,6 +8,27 @@
       "when": 1795862290379,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795873099180,
+      "tag": "0001_T10_catalog",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795878913233,
+      "tag": "0002_T05_auth",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795879849648,
+      "tag": "0003_T07_settings",
+      "breakpoints": true
     }
   ]
 }

@@ -17,3 +17,165 @@ export type OrderConfirmation = {
   orderId: string;
   status: 'pending_payment';
 };
+
+// ---- Catalog (tours, gear): constants and English DTOs ----
+
+/** Tour regions, in the order the site lists them. Same ids as the `tour_region` enum. */
+export const REGIONS = [
+  { id: 'gobi', name: 'Gobi Desert' },
+  { id: 'altai', name: 'Altai Mountains' },
+  { id: 'khuvsgul', name: 'Lake Khövsgöl' },
+  { id: 'central', name: 'Central Mongolia' },
+] as const;
+
+/** Same ids as the `season` enum. */
+export const SEASONS = [
+  { id: 'spring', label: 'Spring' },
+  { id: 'summer', label: 'Summer' },
+  { id: 'autumn', label: 'Autumn' },
+  { id: 'winter', label: 'Winter' },
+] as const;
+
+/** Trip-planner interests. Gear items are tagged with these (free text in the database). */
+export const INTERESTS = [
+  'Horse riding',
+  'Ger stays',
+  'Nomad families',
+  'Wildlife',
+  'Photography',
+  'Hiking',
+  'Naadam & festivals',
+  'Local food',
+  'Comfort stays',
+  'Family-friendly',
+] as const;
+
+/** Meals included on a tour day. */
+export const MEALS = ['breakfast', 'lunch', 'dinner'] as const;
+
+export type RegionId = (typeof REGIONS)[number]['id'];
+export type SeasonId = (typeof SEASONS)[number]['id'];
+export type Interest = (typeof INTERESTS)[number];
+export type Meal = (typeof MEALS)[number];
+export type TourDifficulty = 'easy' | 'moderate' | 'challenging';
+
+export type InclusionDTO = {
+  kind: 'included' | 'excluded';
+  textEn: string;
+  textMn?: string;
+};
+
+export type PhotoDTO = {
+  /** Site-relative or absolute URL, e.g. "/photos/gobi-dunes.webp". */
+  url: string;
+  alt: string;
+};
+
+export type ItineraryStopDTO = {
+  /** Label such as "Days 1–2". */
+  days: string;
+  title: string;
+  description: string;
+  place: string;
+  photo: PhotoDTO | null;
+  overnight: string | null;
+  /** Distance or drive time. */
+  drive: string | null;
+  meals: Meal[];
+};
+
+export type DepartureDTO = {
+  id: string;
+  /** ISO date, YYYY-MM-DD. */
+  startDate: string;
+  capacity: number;
+  seatsTaken: number;
+  /** capacity - seatsTaken, never below 0. */
+  seatsLeft: number;
+  /** Price per person in US cents. */
+  priceCents: number;
+  note: string | null;
+};
+
+/** Replaces the web's `Tour`. Only `photo` differs in shape: `{ url, alt }` instead of `{ file, alt }`. */
+export type TourDTO = {
+  /** The tour slug, used in URLs. */
+  id: string;
+  name: string;
+  region: RegionId;
+  days: number;
+  seasons: SeasonId[];
+  timing: string;
+  type: string;
+  introduction: string;
+  /** Cover photo (position 0), null when the tour has no photos yet. */
+  photo: PhotoDTO | null;
+  /** All photos in display order; the first is the cover. */
+  photos: PhotoDTO[];
+  itinerary: ItineraryStopDTO[];
+  difficulty: TourDifficulty | null;
+  maxGroup: number | null;
+  priceFromCents: number | null;
+  inclusions: InclusionDTO[];
+  /** Upcoming departures only, soonest first. */
+  departures: DepartureDTO[];
+};
+
+/** Replaces the web's `GearItem`. Optional fields are omitted, not null, when the database has no value. */
+export type GearItemDTO = {
+  id: string;
+  name: string;
+  why: string;
+  priceCents: number;
+  photoUrl: string;
+  /** False for items hidden from the shop; `getGearByIds` still returns them. */
+  active: boolean;
+  merch?: boolean;
+  essential?: boolean;
+  regions?: RegionId[];
+  seasons?: SeasonId[];
+  interests?: string[];
+};
+
+// ---- Site settings: keys and types (the zod schemas live in settings.ts) ----
+
+/** Every setting key, in the order the admin page lists them. */
+export const SETTING_KEYS = [
+  'inquiryEmail',
+  'whatsappNumber',
+  'messengerPage',
+  'notifyEmails',
+  'bankTransferDetails',
+  'adminUrl',
+  'siteUrl',
+] as const;
+
+/** The keys `GET /api/settings` may expose to the public web site. Everything else stays private. */
+export const PUBLIC_SETTING_KEYS = [
+  'inquiryEmail',
+  'whatsappNumber',
+  'messengerPage',
+] as const;
+
+export type SettingKey = (typeof SETTING_KEYS)[number];
+export type PublicSettingKey = (typeof PUBLIC_SETTING_KEYS)[number];
+
+/** All settings with defaults filled in. An empty string (or empty list) means "not set". */
+export type SiteSettings = {
+  inquiryEmail: string;
+  /** Digits only, 8 to 15, no plus sign. */
+  whatsappNumber: string;
+  /** A Messenger page name or id. */
+  messengerPage: string;
+  /** 1 to 5 addresses when set; empty when not set. */
+  notifyEmails: string[];
+  bankTransferDetails: string;
+  adminUrl: string;
+  siteUrl: string;
+};
+
+/** What the public web site may see. */
+export type PublicSettings = Pick<SiteSettings, PublicSettingKey>;
+
+/** A partial update: only the keys present are written. */
+export type SettingsPatch = Partial<SiteSettings>;

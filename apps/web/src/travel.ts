@@ -1,3 +1,5 @@
+import { REGIONS, SEASONS, type RegionId } from '@cirrus/db/types';
+
 export const photos = {
   dunes: { file: 'gobi-dunes', alt: 'Ridges of the Khongoryn Els sand dunes in southern Mongolia' },
   eagle: { file: 'altai-eagle', alt: 'A Kazakh eagle hunter and his golden eagle in western Mongolia' },
@@ -26,11 +28,19 @@ export const photos = {
 export type Photo = (typeof photos)[keyof typeof photos];
 export const photoUrl = (photo: Photo) => '/photos/' + photo.file + '.webp';
 
+// Ids and names live in @cirrus/db/types; the location, photo and description are web-only.
+const regionDetails = {
+  gobi: { location: 'Southern Mongolia', photo: photos.dunes, description: 'Follow camel tracks into the Singing Dunes and watch the Flaming Cliffs turn red at sunset.' },
+  altai: { location: 'Western Mongolia', photo: photos.eagle, description: 'Travel to Bayan-Ölgii, where Kazakh eagle hunters keep a tradition alive among the Altai peaks.' },
+  khuvsgul: { location: 'Northern Mongolia', photo: photos.lake, description: 'Slow down on the shore of a clear mountain lake, with larch forests and ridgelines all around.' },
+  central: { location: 'Central Mongolia', photo: photos.monastery, description: 'Ride across the steppe, spend a night in a felt ger and follow Mongolia’s history to Kharkhorin.' },
+} satisfies Record<RegionId, { location: string; photo: Photo; description: string }>;
+
 export const regions = [
-  { id: 'gobi', name: 'Gobi Desert', location: 'Southern Mongolia', photo: photos.dunes, description: 'Follow camel tracks into the Singing Dunes and watch the Flaming Cliffs turn red at sunset.' },
-  { id: 'altai', name: 'Altai Mountains', location: 'Western Mongolia', photo: photos.eagle, description: 'Travel to Bayan-Ölgii, where Kazakh eagle hunters keep a tradition alive among the Altai peaks.' },
-  { id: 'khuvsgul', name: 'Lake Khövsgöl', location: 'Northern Mongolia', photo: photos.lake, description: 'Slow down on the shore of a clear mountain lake, with larch forests and ridgelines all around.' },
-  { id: 'central', name: 'Central Mongolia', location: 'Central Mongolia', photo: photos.monastery, description: 'Ride across the steppe, spend a night in a felt ger and follow Mongolia’s history to Kharkhorin.' },
+  { ...REGIONS[0], ...regionDetails.gobi },
+  { ...REGIONS[1], ...regionDetails.altai },
+  { ...REGIONS[2], ...regionDetails.khuvsgul },
+  { ...REGIONS[3], ...regionDetails.central },
 ] as const;
 
 export const lengths = [
@@ -39,12 +49,7 @@ export const lengths = [
   { id: 'long', label: '8+ days', min: 8, max: Infinity },
 ];
 
-export const seasons = [
-  { id: 'spring', label: 'Spring' },
-  { id: 'summer', label: 'Summer' },
-  { id: 'autumn', label: 'Autumn' },
-  { id: 'winter', label: 'Winter' },
-] as const;
+export const seasons = SEASONS;
 
 export function readFilters(form: HTMLFormElement) {
   const values = new URLSearchParams();

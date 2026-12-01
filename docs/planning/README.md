@@ -63,7 +63,7 @@ every human gate, are therefore done by the human between phases.
 | Phase | Pipeline | Sessions | Then, by the human |
 |---|---|---|---|
 | 1 | `cirrus-p1` | T01 → T02 + T03 (Codex) → T04 → T06 | **done**: run 39, merged in PR #2. H2 resolved 2026-11-28 |
-| 2 | `cirrus-p2` | T10 + T11 (Codex) → T05 → T12 → T07 | after the run: set `BETTER_AUTH_*` in Vercel, H8 (`create-owner`), merge |
+| 2 | `cirrus-p2` | T10 + T11 (Codex) → T05 → T12 → T07 | **review**: run complete, every handoff `STATUS: DONE`, migrations 0001–0003 applied. Still to do: set `BETTER_AUTH_*` in Vercel, H8 (`create-owner`), `db:seed --expect-noop`, H2 path checks on Vercel, merge |
 | 3+ | not written yet | T13 on | written after phase 2 is merged |
 
 Before `orchestrator run pipelines/cirrus-p1.yaml`, the working tree must hold the committed planning files and
@@ -81,11 +81,11 @@ parallel. Recompute from `depends_on` if anything slips.
 | [T03](tasks/T03-admin-api-entry.md) | Admin API entry, Vercel config, `/api/health` | T01 | — | — | codex | 2 | done (PR #2) |
 | [T06](tasks/T06-email-infra.md) | `packages/email`: Resend wrapper with dev fallback | T01 | D2 | — | claude | 2 | done (PR #2) |
 | [T04](tasks/T04-db-structure-and-tests.md) | Split schema into modules, DB test harness | T01 | — | db-schema | claude | 3 | done (PR #2) |
-| [T10](tasks/T10-catalog-schema.md) | Catalog schema: tours, days, photos, departures, gear | T04 | D5 | db-schema | claude | 4 | todo |
-| [T05](tasks/T05-admin-auth.md) | Admin authentication and roles | T03, T04 | D1, H2 | db-schema | claude | 5 | todo |
-| [T11](tasks/T11-catalog-seed.md) | Seed catalog from `travel.ts` / `gear.ts` | T10 | — | — | codex | 5 | todo |
-| [T12](tasks/T12-public-catalog-api.md) | Public catalog API with CDN caching | T02, T10 | H2 | — | claude | 5 | todo |
-| [T07](tasks/T07-site-settings.md) | Site settings: table, APIs, admin page, web wiring | T02, T05 | — | db-schema | claude | 6 | todo |
+| [T10](tasks/T10-catalog-schema.md) | Catalog schema: tours, days, photos, departures, gear | T04 | D5 | db-schema | claude | 4 | review (phase 2) |
+| [T05](tasks/T05-admin-auth.md) | Admin authentication and roles | T03, T04 | D1, H2 | db-schema | claude | 5 | review (phase 2) |
+| [T11](tasks/T11-catalog-seed.md) | Seed catalog from `travel.ts` / `gear.ts` | T10 | — | — | codex | 5 | review (phase 2) |
+| [T12](tasks/T12-public-catalog-api.md) | Public catalog API with CDN caching | T02, T10 | H2 | — | claude | 5 | review (phase 2) |
+| [T07](tasks/T07-site-settings.md) | Site settings: table, APIs, admin page, web wiring | T02, T05 | — | db-schema | claude | 6 | review (phase 2) |
 | [T13](tasks/T13-web-catalog-from-api.md) | Web reads tours and gear from the API | T11, T12 | — | — | codex | 6 | todo |
 | [T20](tasks/T20-orders-api.md) | `POST /api/orders` with server-side pricing | T02, T11 | — | — | claude | 6 | todo |
 | [T22](tasks/T22-admin-orders.md) | Admin orders: list, detail, status | T05 | — | — | codex | 6 | todo |
