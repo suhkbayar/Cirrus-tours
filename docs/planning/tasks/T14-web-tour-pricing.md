@@ -13,6 +13,16 @@ size: S
 ## Goal
 Travellers can see a starting price and the scheduled departures for a tour, and can request a departure.
 
+## File allowlist
+Codex track of session T21. You may create or change only these files:
+
+- `apps/web/src/Site.tsx` (`TourCard`), `apps/web/src/TravelPages.tsx`, `apps/web/src/Planner.tsx`,
+  `apps/web/src/Home.tsx`
+- `apps/web/src/lib/departures.ts` and `apps/web/src/lib/departures.test.ts` (new, optional: pure helpers for the
+  labels and the date range)
+
+Do not run yarn or install packages. Anything outside this list is out of scope: report it instead.
+
 ## Scope
 1. **Tour cards.** `TourCard` shows "From $X" (using `formatPrice`) when `priceFromCents` is set. Place it next to
    the duration chip, in the same style.
@@ -32,7 +42,13 @@ Travellers can see a starting price and the scheduled departures for a tour, and
 - [ ] Nothing changes for tours without a price or departures.
 - [ ] Root `build`, `check-types`, `lint` and `test` pass.
 
-## Verify
+## Verification
+Same session gate as T21:
+
 ```
-yarn build && yarn check-types && yarn lint && yarn test
+yarn install --frozen-lockfile
+yarn build
+yarn check-types
+yarn lint
+yarn test
 ```

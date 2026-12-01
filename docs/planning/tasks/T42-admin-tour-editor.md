@@ -14,6 +14,17 @@ size: L
 Build the tour editor from `docs/site 2/admin.html` at `/tours/:id`. Read the mock-up's editor section first; its
 layout, labels and order are the spec for the UI.
 
+## Ownership
+Claude track of session T42 (T52 is the Codex track).
+- `apps/admin/src/pages/TourEditor.tsx` (new), `apps/admin/src/components/tour-editor/**` (new),
+  `apps/admin/src/lib/tour-editor.ts` and its tests (new), `apps/admin/src/App.tsx` (the `/tours/:id` route)
+- `apps/admin/package.json` and `yarn.lock`: add `@dnd-kit/core`, `@dnd-kit/sortable` and `@dnd-kit/utilities`
+  with `yarn workspace @cirrus/admin add`, at the versions `apps/web/package.json` uses
+- Reuse `ConfirmDialog` from T41.
+
+No API or schema changes: everything this task needs exists since T40. If an endpoint is missing something, stop
+and report it. T52 owns `Layout.tsx` and the reviews files in this session.
+
 ## Scope
 1. **Header.**
    - A back arrow to `/tours`.
@@ -54,7 +65,13 @@ layout, labels and order are the spec for the UI.
 - [ ] The editor is fully usable by keyboard, including reordering with the up/down buttons.
 - [ ] Root `build`, `check-types`, `lint` and `test` pass.
 
-## Verify
+## Verification
+Each command must exit 0 from the repo root:
+
 ```
-yarn build && yarn check-types && yarn lint && yarn test
+yarn install --frozen-lockfile
+yarn build
+yarn check-types
+yarn lint
+yarn test
 ```

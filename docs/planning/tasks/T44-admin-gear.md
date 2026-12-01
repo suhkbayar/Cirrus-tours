@@ -13,6 +13,15 @@ size: M
 ## Goal
 Staff manage the marketplace items: prices, text, photos, tags and availability.
 
+## Ownership
+Claude track of session T44 (T60 is the Codex track).
+- `packages/db/src/admin-gear.ts` and `admin-gear.test.ts` (new), `packages/db/src/index.ts` (one export line)
+- `apps/admin/server/routes/gear.ts` and `gear.test.ts` (new), `apps/admin/server/routes/index.ts`, and
+  `apps/admin/server/routes/uploads.ts` only to validate the `gear/<id>/` prefix
+- `apps/admin/src/pages/Gear.tsx` (new), `apps/admin/src/components/gear/**` (new), `apps/admin/src/App.tsx`
+
+API code goes under `server/`, never `api/` (context.md → API architecture). No schema changes. T60 owns `Layout.tsx` and `Dashboard.tsx` in this session.
+
 ## Scope
 1. **API** under `/api/admin/gear`:
    - `GET` lists all items, including inactive ones.
@@ -40,7 +49,14 @@ Staff manage the marketplace items: prices, text, photos, tags and availability.
       gets `PRICE_CHANGED` at checkout and recovers (T21).
 - [ ] Root `build`, `check-types`, `lint` and `test` pass.
 
-## Verify
+## Verification
+Each command must exit 0 from the repo root:
+
 ```
-yarn build && yarn check-types && yarn lint && yarn test
+yarn install --frozen-lockfile
+yarn workspace @cirrus/db test
+yarn build
+yarn check-types
+yarn lint
+yarn test
 ```

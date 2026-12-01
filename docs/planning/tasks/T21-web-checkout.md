@@ -13,6 +13,15 @@ size: S
 ## Goal
 Replace the `placeOrder` stub in `apps/web/src/api/orders.ts` with the real API. The checkout UX stays the same.
 
+## Ownership
+Claude track of session T21 (T14 is the Codex track).
+- `apps/web/src/api/client.ts` (new: `apiFetch` and `ApiError`), `apps/web/src/api/orders.ts`
+- `apps/web/src/Checkout.tsx`
+- New tests under `apps/web/src/api/` or next to `Checkout.tsx`
+
+Nothing under `apps/web/server/**` or `packages/**`. T14 owns `Site.tsx`, `TravelPages.tsx` and `Planner.tsx` in
+this session.
+
 ## Scope
 1. **`placeOrder(request)`.**
    - `POST /api/orders` with JSON.
@@ -34,7 +43,13 @@ Replace the `placeOrder` stub in `apps/web/src/api/orders.ts` with the real API.
       (`PRICE_CHANGED`: change a price in the database with the cart open.)
 - [ ] Root `build`, `check-types`, `lint` and `test` pass.
 
-## Verify
+## Verification
+Each command must exit 0 from the repo root:
+
 ```
-yarn build && yarn check-types && yarn lint && yarn test
+yarn install --frozen-lockfile
+yarn build
+yarn check-types
+yarn lint
+yarn test
 ```

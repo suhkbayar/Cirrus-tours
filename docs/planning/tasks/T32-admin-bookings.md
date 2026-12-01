@@ -13,6 +13,15 @@ size: M
 ## Goal
 Implement the "Bookings" screen from `docs/site 2/admin.html`, where staff triage and answer trip requests.
 
+## Ownership
+Claude track of session T32 (T31 is the Codex track).
+- `packages/db/src/bookings.ts` and `packages/db/src/bookings.test.ts` (transitions and seat accounting)
+- `apps/admin/server/routes/bookings.ts` and `bookings.test.ts` (new), `apps/admin/server/routes/index.ts`
+- `apps/admin/src/pages/Bookings.tsx` (new), `apps/admin/src/App.tsx`, `apps/admin/src/components/Layout.tsx`
+  (the Bookings item above Orders), `apps/admin/src/lib/bookings.ts` and its tests (new)
+
+API code goes under `server/`, never `api/` (context.md → API architecture). No schema changes. Nothing under `apps/web/**` (T31 owns the planner in this session).
+
 ## Scope
 1. **Seat accounting.** Done inside `updateBooking`, in one batch.
    - When a booking with a `departure_id` becomes `confirmed`, add `adults + children` to that departure's
@@ -47,7 +56,14 @@ Implement the "Bookings" screen from `docs/site 2/admin.html`, where staff triag
 - [ ] Confirming a booking on a departure reduces seats left on the web, after the cache window.
 - [ ] Root `build`, `check-types`, `lint` and `test` pass.
 
-## Verify
+## Verification
+Each command must exit 0 from the repo root:
+
 ```
-yarn build && yarn check-types && yarn lint && yarn test
+yarn install --frozen-lockfile
+yarn workspace @cirrus/db test
+yarn build
+yarn check-types
+yarn lint
+yarn test
 ```

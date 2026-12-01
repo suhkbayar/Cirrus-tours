@@ -13,6 +13,33 @@ size: M
 ## Goal
 Travellers can leave a review. Only reviews approved by staff are public. Tours expose their rating.
 
+## Ownership
+Claude track of session T50 (T41 is the Codex track).
+- `packages/db/src/schema/reviews.ts` (new) and `packages/db/src/schema/index.ts` (one export line): the schema
+  allowlist for this session
+- `packages/db/src/reviews.ts` and `packages/db/src/reviews.test.ts` (new), `packages/db/src/index.ts`,
+  `packages/db/src/types.ts` (`TourDTO.rating`, review DTOs), `packages/db/src/catalog.ts` and
+  `packages/db/src/catalog.test.ts` (the rating aggregate)
+- `apps/web/server/routes/reviews.ts` and `reviews.test.ts` (new), `apps/web/server/routes/index.ts` (one line)
+- `apps/web/src/catalog-dto.test.ts`, only if the new `rating` field breaks its fixture
+
+API code goes under `server/`, never `api/` (context.md → API architecture). Nothing under `apps/admin/**`.
+
+## Migrations and the database
+The orchestrator generates and applies the migration itself. After the Claude track, and before every verify
+pass, it runs:
+
+```
+yarn workspace @cirrus/db db:generate --name T50_reviews
+yarn workspace @cirrus/db db:migrate
+```
+
+- You write only the Drizzle schema in TypeScript. Do not run `db:generate`, `db:migrate`, `db:push` or
+  `drizzle-kit`, and never write anything under `packages/db/drizzle/`.
+- The migration is applied to the single pre-launch database (decisions.md → Mode). Tests create rows with unique
+  values and delete exactly those rows. Do not read or print `packages/db/.env` or `DATABASE_URL`.
+- Every constraint must be expressible in Drizzle, so the generated SQL needs no hand edits.
+
 ## Scope
 1. **Schema** in `src/schema/reviews.ts`, then migration `<n>_T50_reviews`.
    - `review_status`: `pending | approved | hidden`.
@@ -47,9 +74,14 @@ Photos on reviews. The mock-up shows photo counts; leave that as a follow-up onc
 - [ ] No public response contains `email`, `status` or a review that is not approved.
 - [ ] Root `build`, `check-types`, `lint` and `test` pass.
 
-## Verify
+## Verification
+Each command must exit 0 from the repo root:
+
 ```
-yarn workspace @cirrus/db db:generate --name T50_reviews && yarn workspace @cirrus/db db:migrate
-yarn build && yarn check-types && yarn lint && yarn test
+yarn install --frozen-lockfile
+yarn workspace @cirrus/db test
+yarn build
+yarn check-types
+yarn lint
+yarn test
 ```
-After merge: gate H5.

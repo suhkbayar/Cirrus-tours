@@ -13,6 +13,17 @@ size: M
 ## Goal
 Build the Dashboard from `docs/site 2/admin.html`: what needs attention today, at a glance.
 
+## File allowlist
+Codex track of session T44. You may create or change only these files:
+
+- `packages/db/src/dashboard.ts` and `packages/db/src/dashboard.test.ts` (new), `packages/db/src/index.ts` (one
+  export line)
+- `apps/admin/server/routes/dashboard.ts` and `dashboard.test.ts` (new), `apps/admin/server/routes/index.ts`
+- `apps/admin/src/pages/Dashboard.tsx`, `apps/admin/src/components/Layout.tsx` (badges),
+  `apps/admin/src/lib/badges.ts` and `badges.test.ts` (new)
+
+API code goes under `server/`, never `api/` (context.md → API architecture). No schema changes. Do not run yarn or install packages. Anything outside this list is out of scope: report it instead.
+
 ## Scope
 1. **`GET /api/admin/dashboard`.** Runs at most 4 queries in parallel and returns:
    - **KPIs**, each with a label, value and delta text:
@@ -39,7 +50,14 @@ Build the Dashboard from `docs/site 2/admin.html`: what needs attention today, a
 - [ ] The numbers match the Bookings, Orders and Reviews tabs on the current data.
 - [ ] Root `build`, `check-types`, `lint` and `test` pass.
 
-## Verify
+## Verification
+Same session gate as T44:
+
 ```
-yarn build && yarn check-types && yarn lint && yarn test
+yarn install --frozen-lockfile
+yarn workspace @cirrus/db test
+yarn build
+yarn check-types
+yarn lint
+yarn test
 ```

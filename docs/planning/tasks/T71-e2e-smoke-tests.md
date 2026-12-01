@@ -14,6 +14,15 @@ size: M
 One command checks that the money paths and the staff paths work end to end, against `yarn dev` and the dev
 branch.
 
+## Ownership
+- `e2e/**` (new workspace `@cirrus/e2e`), the root `package.json` (workspace entry and the `"e2e"` script),
+  `turbo.json` only if the new workspace needs it, and `yarn.lock` (through `yarn` only)
+- `packages/db/scripts/e2e-cleanup.ts` (new) and `packages/db/package.json` (its script)
+
+The e2e workspace must not add a `test` script that runs Playwright, so root `yarn test` stays a unit-test run.
+Do not download browsers or run `yarn e2e`: it needs a running dev server, `E2E_*` secrets and Chromium, so the
+human runs it.
+
 ## Scope
 1. **Workspace.** Add `e2e/` (`@cirrus/e2e`) with `@playwright/test`, Chromium only, and a `"e2e"` root script.
    - The config starts `yarn dev` (web on 5173, admin on 5174) through `webServer`, or reuses running servers.
@@ -36,7 +45,16 @@ branch.
 - [ ] `yarn e2e` passes twice in a row against the database, and leaves no `e2e+` rows behind.
 - [ ] Root `build`, `check-types`, `lint` and `test` pass.
 
-## Verify
+## Verification
+Each command must exit 0 from the repo root:
+
 ```
-yarn e2e && yarn e2e
+yarn install --frozen-lockfile
+yarn build
+yarn check-types
+yarn lint
+yarn test
 ```
+
+After the run, by the human: `yarn workspace @cirrus/e2e playwright install chromium`, set `E2E_ADMIN_EMAIL`,
+`E2E_ADMIN_PASSWORD` and `E2E_DB_HOST_ALLOW`, then `yarn e2e && yarn e2e`.

@@ -13,6 +13,15 @@ size: S
 ## Goal
 Build the "Tours" screen from `docs/site 2/admin.html`.
 
+## File allowlist
+Codex track of session T50. You may create or change only these files:
+
+- `apps/admin/src/pages/Tours.tsx` (new) and `apps/admin/src/App.tsx` (replace the `tours` placeholder route)
+- `apps/admin/src/components/ConfirmDialog.tsx` and `apps/admin/src/components/NewTourDialog.tsx` (new)
+- `apps/admin/src/lib/tours.ts` and `apps/admin/src/lib/tours.test.ts` (new: API calls and pure helpers)
+
+The API exists since T40 (`/api/admin/tours`). Do not run yarn or install packages. Anything outside this list is out of scope: report it instead.
+
 ## Scope
 1. **Route `/tours`.**
    - Status tabs: All, Published, Drafts, Archived.
@@ -36,7 +45,14 @@ Build the "Tours" screen from `docs/site 2/admin.html`.
 - [ ] Every action works against the database. Undo restores an archived tour.
 - [ ] Root `build`, `check-types`, `lint` and `test` pass.
 
-## Verify
+## Verification
+Same session gate as T50:
+
 ```
-yarn build && yarn check-types && yarn lint && yarn test
+yarn install --frozen-lockfile
+yarn workspace @cirrus/db test
+yarn build
+yarn check-types
+yarn lint
+yarn test
 ```

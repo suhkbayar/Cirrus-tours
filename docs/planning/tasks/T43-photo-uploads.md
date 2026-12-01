@@ -15,6 +15,18 @@ Staff can drag photos into the tour editor. The photos are resized in the browse
 Blob, and can be reordered, with the first photo as the cover. The mock-up says "JPG or PNG, at least 1600 px wide.
 We resize and compress automatically."
 
+## Ownership
+Claude track of session T43 (T51 is the Codex track).
+- `apps/admin/server/routes/uploads.ts` and `uploads.test.ts` (new), `apps/admin/server/routes/index.ts`, and the
+  photo-delete route next to them
+- `apps/admin/src/lib/upload-photo.ts` and its tests (new), `apps/admin/src/components/tour-editor/**` (the photos
+  section), `apps/admin/src/pages/TourEditor.tsx`
+- `apps/admin/package.json` and `yarn.lock`: add `@vercel/blob` with `yarn workspace @cirrus/admin add`
+
+API code goes under `server/`, never `api/` (context.md → API architecture). Tests mock `@vercel/blob`; never read or require a real `BLOB_READ_WRITE_TOKEN`. Without the token the
+token route answers `503 UPLOADS_NOT_CONFIGURED` (log the variable name only), like the auth 503. List the new
+env var in the handoff: agents cannot write `.env*` files. Nothing under `apps/web/**`.
+
 ## Scope
 1. **Token route.** `POST /api/admin/uploads` (admin API, session required) implements `handleUpload` from
    `@vercel/blob/client`.
@@ -48,8 +60,15 @@ We resize and compress automatically."
 - [ ] Without a session, the token route returns 401.
 - [ ] Root `build`, `check-types`, `lint` and `test` pass.
 
-## Verify
+## Verification
+Each command must exit 0 from the repo root:
+
 ```
-yarn build && yarn check-types && yarn lint && yarn test
+yarn install --frozen-lockfile
+yarn build
+yarn check-types
+yarn lint
+yarn test
 ```
-Uploading needs `BLOB_READ_WRITE_TOKEN` in `apps/admin/.env.local` (H4).
+
+Real uploads need H4 (`BLOB_READ_WRITE_TOKEN`), checked by the human after the run.

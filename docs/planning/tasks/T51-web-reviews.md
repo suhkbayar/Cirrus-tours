@@ -13,6 +13,15 @@ size: M
 ## Goal
 Tour pages show what past travellers say, and invite new reviews.
 
+## File allowlist
+Codex track of session T43. You may create or change only these files:
+
+- `apps/web/src/Site.tsx` (`TourCard` rating), `apps/web/src/TravelPages.tsx` (the reviews section)
+- `apps/web/src/components/reviews/**` (new)
+- `apps/web/src/api/reviews.ts` and `apps/web/src/api/reviews.test.ts` (new, using `apiFetch` from T21)
+
+The API exists since T50. Do not run yarn or install packages. Anything outside this list is out of scope: report it instead.
+
 ## Scope
 1. **Tour card.** Show "★ 4.8 (12)" when `rating` is set, styled quietly next to the duration chip.
 2. **Tour detail: "Traveller reviews" section.**
@@ -35,7 +44,13 @@ Tour pages show what past travellers say, and invite new reviews.
       the cache window.
 - [ ] Root `build`, `check-types`, `lint` and `test` pass.
 
-## Verify
+## Verification
+Same session gate as T43:
+
 ```
-yarn build && yarn check-types && yarn lint && yarn test
+yarn install --frozen-lockfile
+yarn build
+yarn check-types
+yarn lint
+yarn test
 ```

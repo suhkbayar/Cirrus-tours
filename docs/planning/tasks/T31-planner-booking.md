@@ -13,6 +13,15 @@ size: M
 ## Goal
 The planner's final step sends the brief to Cirrus Tours. Today it can only copy or download it, or open a mailto.
 
+## File allowlist
+Codex track of session T32. You may create or change only these files:
+
+- `apps/web/src/Planner.tsx`
+- `apps/web/src/api/bookings.ts` (new, using `apiFetch` from T21) and `apps/web/src/api/bookings.test.ts`
+- `apps/web/src/lib/planner-booking.ts` and `planner-booking.test.ts` (new, optional: building the request body)
+
+The API exists since T30 (`POST /api/bookings`). Do not run yarn or install packages. Anything outside this list is out of scope: report it instead.
+
 ## Scope
 1. **Contact form.** In the "brief" step of `Planner.tsx`, add a "Your details" form above the brief:
    - name (required) and email (required)
@@ -39,7 +48,14 @@ The planner's final step sends the brief to Cirrus Tours. Today it can only copy
 - [ ] Keyboard-only users can complete and send the form. Errors are announced.
 - [ ] Root `build`, `check-types`, `lint` and `test` pass.
 
-## Verify
+## Verification
+Same session gate as T32:
+
 ```
-yarn build && yarn check-types && yarn lint && yarn test
+yarn install --frozen-lockfile
+yarn workspace @cirrus/db test
+yarn build
+yarn check-types
+yarn lint
+yarn test
 ```

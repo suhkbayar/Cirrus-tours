@@ -13,6 +13,11 @@ size: S
 ## Goal
 A new developer, or agent, can set up the project from the docs alone, and the owner knows how to operate it.
 
+## Ownership
+- `readme.md`, `docs/runbook.md` (new), `docs/planning/context.md` (repo layout and environment variables)
+
+Documentation only: no code changes.
+
 ## Scope
 1. **Root `readme.md`** (currently empty):
    - what the project is
@@ -45,7 +50,16 @@ A new developer, or agent, can set up the project from the docs alone, and the o
 - [ ] Every env var used in code appears in the runbook and in context.md. Check this with
       `grep -rhoE "process\.env\.[A-Z_]+" apps packages | sort -u`.
 
-## Verify
+## Verification
+Each command must exit 0 from the repo root:
+
 ```
-git worktree add /tmp/cirrus-fresh main && cd /tmp/cirrus-fresh && yarn && yarn build
+yarn install --frozen-lockfile
+yarn build
+yarn check-types
+yarn lint
+yarn test
 ```
+
+After the run, by the human: the fresh-clone check (`git worktree add /tmp/cirrus-fresh main`, `yarn`,
+`yarn build`).

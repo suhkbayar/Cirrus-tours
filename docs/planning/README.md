@@ -64,8 +64,7 @@ every human gate, are therefore done by the human between phases. The human comm
 |---|---|---|---|
 | 1 | `cirrus-p1` | T01 → T02 + T03 (Codex) → T04 → T06 | **done**: run 39, merged in PR #2. H2 resolved 2026-11-28 |
 | 2 | `cirrus-p2` | T10 + T11 (Codex) → T05 → T12 → T07 | **done**: merged in PR #4, migrations 0001–0003 applied, `db:seed --expect-noop` clean (2026-12-01). `BETTER_AUTH_*` set, H2 path checks and H8 done 2026-12-01 |
-| 3 | `cirrus-p3` | T20 + T13 (Codex) → T40 + T22 (Codex) → T30 | after the run: T13 screenshot comparison, commit to `main`. Migration 0004 (T30) is applied by the run |
-| 4+ | not written yet | T14, T21, T41, T50 on | written after phase 3 is on `main` |
+| 3 | `cirrus-all` | T20+T13 → T40+T22 → T30 → T21+T14 → T50+T41 → T42+T52 → T32+T31 → T43+T51 → T23+T33 → T44+T60 → T70 → T71 → T72 | one run for everything left (owner, 2026-12-01). After the run: commit to `main`, then the human checks listed in the pipeline header (screenshots, H4 upload, `RATE_LIMIT_SALT`, `yarn e2e`, fresh clone) |
 
 Before `orchestrator run pipelines/cirrus-p1.yaml`, the working tree must hold the committed planning files and
 `apps/web/.env.example` and `apps/admin/.env.example`. Agents cannot create those two files.
@@ -87,28 +86,28 @@ parallel. Recompute from `depends_on` if anything slips.
 | [T11](tasks/T11-catalog-seed.md) | Seed catalog from `travel.ts` / `gear.ts` | T10 | — | — | codex | 5 | done (PR #4) |
 | [T12](tasks/T12-public-catalog-api.md) | Public catalog API with CDN caching | T02, T10 | H2 | — | claude | 5 | done (PR #4) |
 | [T07](tasks/T07-site-settings.md) | Site settings: table, APIs, admin page, web wiring | T02, T05 | — | db-schema | claude | 6 | done (PR #4) |
-| [T13](tasks/T13-web-catalog-from-api.md) | Web reads tours and gear from the API | T11, T12 | — | — | codex | 6 | todo (phase 3) |
-| [T20](tasks/T20-orders-api.md) | `POST /api/orders` with server-side pricing | T02, T11 | — | — | claude | 6 | todo (phase 3) |
-| [T22](tasks/T22-admin-orders.md) | Admin orders: list, detail, status | T05 | — | — | codex | 6 | todo (phase 3) |
-| [T40](tasks/T40-admin-tours-api.md) | Admin tours API: CRUD, days, departures | T05, T10 | — | — | claude | 6 | todo (phase 3) |
-| [T30](tasks/T30-bookings-backend.md) | Bookings schema and `POST /api/bookings` | T02, T10 | — | db-schema | claude | 7 | todo (phase 3) |
-| [T14](tasks/T14-web-tour-pricing.md) | Web shows tour prices and departures | T13 | — | — | codex | 7 | todo |
-| [T21](tasks/T21-web-checkout.md) | Web checkout calls the orders API | T13, T20 | — | — | codex | 7 | todo |
-| [T41](tasks/T41-admin-tours-list.md) | Admin tours list page | T40 | — | — | codex | 7 | todo |
-| [T50](tasks/T50-reviews-backend.md) | Reviews schema and public API | T02, T10 | — | db-schema | claude | 8 | todo |
-| [T23](tasks/T23-order-emails.md) | Order confirmation and staff emails | T06, T07, T20 | H3 | — | codex | 8 | todo |
-| [T31](tasks/T31-planner-booking.md) | Trip planner sends a booking request | T13, T30 | — | — | codex | 8 | todo |
-| [T32](tasks/T32-admin-bookings.md) | Admin bookings inbox | T05, T30 | — | — | codex | 8 | todo |
-| [T42](tasks/T42-admin-tour-editor.md) | Admin tour editor | T41 | — | — | codex | 8 | todo |
-| [T33](tasks/T33-booking-emails.md) | Booking acknowledgement and staff emails | T06, T07, T30 | H3 | — | codex | 9 | todo |
-| [T43](tasks/T43-photo-uploads.md) | Photo uploads to Vercel Blob | T42 | D3, H4 | — | claude | 9 | todo |
-| [T51](tasks/T51-web-reviews.md) | Web review form and approved reviews | T13, T50 | — | — | codex | 9 | todo |
-| [T52](tasks/T52-admin-reviews.md) | Admin review moderation | T05, T50 | — | — | codex | 9 | todo |
-| [T44](tasks/T44-admin-gear.md) | Admin gear management | T43 | — | — | codex | 10 | todo |
-| [T60](tasks/T60-admin-dashboard.md) | Admin dashboard and nav badges | T22, T32, T40, T52 | — | — | codex | 10 | todo |
-| [T70](tasks/T70-abuse-protection.md) | Rate limits and spam protection on public POSTs | T20, T30, T50 | — | db-schema | claude | 10 | todo |
-| [T71](tasks/T71-e2e-smoke-tests.md) | Playwright smoke tests for the main flows | T21, T31, T32, T51 | — | — | codex | 11 | todo |
-| [T72](tasks/T72-runbook.md) | Developer setup and operations runbook | T71 | D6 | — | claude | 12 | todo |
+| [T13](tasks/T13-web-catalog-from-api.md) | Web reads tours and gear from the API | T11, T12 | — | — | codex | 6 | todo (cirrus-all) |
+| [T20](tasks/T20-orders-api.md) | `POST /api/orders` with server-side pricing | T02, T11 | — | — | claude | 6 | todo (cirrus-all) |
+| [T22](tasks/T22-admin-orders.md) | Admin orders: list, detail, status | T05 | — | — | codex | 6 | todo (cirrus-all) |
+| [T40](tasks/T40-admin-tours-api.md) | Admin tours API: CRUD, days, departures | T05, T10 | — | — | claude | 6 | todo (cirrus-all) |
+| [T30](tasks/T30-bookings-backend.md) | Bookings schema and `POST /api/bookings` | T02, T10 | — | db-schema | claude | 7 | todo (cirrus-all) |
+| [T14](tasks/T14-web-tour-pricing.md) | Web shows tour prices and departures | T13 | — | — | codex | 7 | todo (cirrus-all) |
+| [T21](tasks/T21-web-checkout.md) | Web checkout calls the orders API | T13, T20 | — | — | codex | 7 | todo (cirrus-all) |
+| [T41](tasks/T41-admin-tours-list.md) | Admin tours list page | T40 | — | — | codex | 7 | todo (cirrus-all) |
+| [T50](tasks/T50-reviews-backend.md) | Reviews schema and public API | T02, T10 | — | db-schema | claude | 8 | todo (cirrus-all) |
+| [T23](tasks/T23-order-emails.md) | Order confirmation and staff emails | T06, T07, T20 | H3 | — | codex | 8 | todo (cirrus-all) |
+| [T31](tasks/T31-planner-booking.md) | Trip planner sends a booking request | T13, T30 | — | — | codex | 8 | todo (cirrus-all) |
+| [T32](tasks/T32-admin-bookings.md) | Admin bookings inbox | T05, T30 | — | — | codex | 8 | todo (cirrus-all) |
+| [T42](tasks/T42-admin-tour-editor.md) | Admin tour editor | T41 | — | — | codex | 8 | todo (cirrus-all) |
+| [T33](tasks/T33-booking-emails.md) | Booking acknowledgement and staff emails | T06, T07, T30 | H3 | — | codex | 9 | todo (cirrus-all) |
+| [T43](tasks/T43-photo-uploads.md) | Photo uploads to Vercel Blob | T42 | D3, H4 | — | claude | 9 | todo (cirrus-all) |
+| [T51](tasks/T51-web-reviews.md) | Web review form and approved reviews | T13, T50 | — | — | codex | 9 | todo (cirrus-all) |
+| [T52](tasks/T52-admin-reviews.md) | Admin review moderation | T05, T50 | — | — | codex | 9 | todo (cirrus-all) |
+| [T44](tasks/T44-admin-gear.md) | Admin gear management | T43 | — | — | codex | 10 | todo (cirrus-all) |
+| [T60](tasks/T60-admin-dashboard.md) | Admin dashboard and nav badges | T22, T32, T40, T52 | — | — | codex | 10 | todo (cirrus-all) |
+| [T70](tasks/T70-abuse-protection.md) | Rate limits and spam protection on public POSTs | T20, T30, T50 | — | db-schema | claude | 10 | todo (cirrus-all) |
+| [T71](tasks/T71-e2e-smoke-tests.md) | Playwright smoke tests for the main flows | T21, T31, T32, T51 | — | — | codex | 11 | todo (cirrus-all) |
+| [T72](tasks/T72-runbook.md) | Developer setup and operations runbook | T71 | D6 | — | claude | 12 | todo (cirrus-all) |
 
 ### Dependency graph
 
