@@ -1,9 +1,10 @@
 import { useGSAP } from '@gsap/react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { useCallback, useRef, type RefObject } from 'react';
+import { SplitText } from 'gsap/SplitText';
+import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 
-gsap.registerPlugin(useGSAP, ScrollTrigger);
+gsap.registerPlugin(useGSAP, ScrollTrigger, SplitText);
 
 const fullFrame = 'inset(0% 0% 0% 0%)';
 
@@ -456,71 +457,72 @@ export function useItineraryPhotoMotion(scope: RefObject<HTMLElement | null>, ac
 }
 
 /**
- * Traveller reviews: the heading rises in, each card opens upward from a clip as it scrolls into view with its
- * content following in sequence, and photo-backed cards drift their backdrop with the scroll (parallax).
- * `reviewKey` changes when cards are added ("Show more"); only cards not yet shown are animated.
+ * Home review carousel. On each slide the incoming photo settles from a slight zoom, the quote rises in line by
+ * line and the rest follows; the active progress segment fills over `seconds`, then `onDone` advances. `playing`
+ * pauses and resumes that fill. With reduced motion nothing animates and nothing advances on its own.
  */
-export function useReviewsMotion(scope: RefObject<HTMLElement | null>, reviewKey: string) {
+export function useReviewCarouselMotion(
+  scope: RefObject<HTMLElement | null>,
+  active: number,
+  slideCount: number,
+  playing: boolean,
+  seconds: number,
+  onDone: () => void,
+) {
+  const progress = useRef<gsap.core.Tween | null>(null);
+  const revealed = useRef(false);
+  const latest = useRef({ playing, onDone });
+  useLayoutEffect(() => {
+    latest.current = { playing, onDone };
+  });
+
   useGSAP(() => {
     const within = gsap.utils.selector(scope);
     const media = gsap.matchMedia();
 
     media.add('(prefers-reduced-motion: no-preference)', () => {
-      const heading = within<HTMLElement>('[data-reviews-heading]:not([data-shown])');
-      if (heading.length) {
-        heading.forEach((element) => element.setAttribute('data-shown', ''));
-        gsap.from(within('[data-reviews-heading] > *'), {
-          y: 34,
-          opacity: 0,
-          duration: 0.8,
-          ease: 'power3.out',
-          stagger: 0.1,
-          clearProps: 'opacity,transform',
-          scrollTrigger: { trigger: heading[0], start: 'top 88%', once: true },
-        });
-      }
-
-      const cards = within<HTMLElement>('[data-review-card]:not([data-shown])');
-      if (cards.length === 0) return;
-      cards.forEach((card) => card.setAttribute('data-shown', ''));
-      // Hide the cards until their batch starts, so nothing flashes before the trigger fires.
-      gsap.set(cards, { clipPath: 'inset(100% 0% 0% 0% round 17px)' });
-      ScrollTrigger.batch(cards, {
-        start: 'top 92%',
-        once: true,
-        onEnter: (batch) => {
-          const timeline = gsap.timeline();
-          timeline.fromTo(batch, { clipPath: 'inset(100% 0% 0% 0% round 17px)', y: 60 }, {
-            clipPath: 'inset(0% 0% 0% 0% round 17px)',
-            y: 0,
-            duration: 1,
-            ease: 'expo.out',
-            stagger: 0.14,
-            clearProps: 'clipPath,transform',
-          });
-          batch.forEach((card, index) => {
-            timeline.from(card.querySelectorAll('[data-review-part]'), {
-              y: 18,
-              opacity: 0,
-              duration: 0.55,
-              ease: 'power2.out',
-              stagger: 0.07,
-              clearProps: 'opacity,transform',
-            }, 0.25 + index * 0.14);
-          });
+      // The first slide plays its entrance when the section scrolls into view; later slides play on change.
+      const intro = gsap.timeline({
+        scrollTrigger: revealed.current ? undefined : { trigger: scope.current, start: 'top 72%', once: true },
+        onStart: () => {
+          revealed.current = true;
         },
       });
 
-      for (const card of cards.filter((element) => element.hasAttribute('data-review-photo'))) {
-        gsap.fromTo(card, { backgroundPosition: '50% 0%' }, {
-          backgroundPosition: '50% 100%',
-          ease: 'none',
-          scrollTrigger: { trigger: card, start: 'top bottom', end: 'bottom top', scrub: true },
-        });
+      const photo = within<HTMLElement>('[data-review-photo]')[active];
+      if (photo) intro.fromTo(photo, { scale: 1.12 }, { scale: 1, duration: 1.8, ease: 'power2.out' }, 0);
+
+      const quote = within<HTMLElement>('[data-review-quote]')[0];
+      if (quote) {
+        // Split once and restore the plain text afterwards, so later resizes reflow it normally.
+        const split = SplitText.create(quote, { type: 'lines', mask: 'lines' });
+        intro.from(split.lines, { yPercent: 110, duration: 0.95, ease: 'expo.out', stagger: 0.07, onComplete: () => split.revert() }, 0.05);
       }
 
-      // Cards arrive after the first layout, so later sections' triggers need fresh positions.
-      ScrollTrigger.refresh();
+      const parts = within('[data-review-part]');
+      if (parts.length) {
+        intro.from(parts, { y: 22, opacity: 0, duration: 0.7, ease: 'power3.out', stagger: 0.1, clearProps: 'opacity,transform' }, 0.15);
+      }
+
+      const bar = within<HTMLElement>('[data-review-progress][aria-current="true"] span')[0];
+      if (bar && slideCount > 1) {
+        progress.current = gsap.fromTo(bar, { scaleX: 0 }, {
+          scaleX: 1,
+          duration: seconds,
+          ease: 'none',
+          paused: !latest.current.playing,
+          onComplete: () => latest.current.onDone(),
+        });
+      }
+      return () => {
+        progress.current = null;
+      };
     });
-  }, { scope, dependencies: [reviewKey] });
+
+    return () => media.revert();
+  }, { scope, dependencies: [active, slideCount, seconds], revertOnUpdate: true });
+
+  useEffect(() => {
+    progress.current?.paused(!playing);
+  }, [playing]);
 }

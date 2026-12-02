@@ -37,30 +37,6 @@
 .review-copy p { line-height: 1.72; white-space: pre-wrap; overflow-wrap: anywhere; }
 .review-copy p[data-expanded='false'] { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 6; }
 .review-copy .text-link { margin-top: 8px; }
-.review-tour { justify-self: start; color: var(--blue); font-size: .86rem; font-weight: 650; }
-.review-tour::before { content: '↗ '; }
-.review-tour:hover { text-decoration: underline; text-underline-offset: 4px; }
-/* Site-wide section: the reviewed tour's cover photo behind the card, darkened so the copy stays readable. */
-.review-card--photo {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  min-height: 300px;
-  align-content: end;
-  border-color: transparent;
-  background: var(--navy) var(--review-photo) center / cover no-repeat;
-  color: white;
-}
-.review-card--photo::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(180deg, rgb(15 34 54 / 25%) 0%, rgb(15 34 54 / 72%) 45%, rgb(10 24 40 / 92%) 100%);
-}
-.review-card--photo .review-meta { color: rgb(255 255 255 / 80%); }
-.review-card--photo .review-card-stars > span { color: rgb(255 255 255 / 35%); }
-.review-card--photo .text-link, .review-card--photo .review-tour { color: var(--sky-light); }
 .reviews-message { padding: 30px; border: 1px dashed #b6c8dc; border-radius: 17px; background: white; color: var(--muted); text-align: center; }
 .review-load-error { margin-top: 18px; color: #b42318; }
 .reviews-more { margin-top: 24px; }
@@ -114,4 +90,89 @@
   .review-dialog-panel { padding: 22px 18px; }
   .review-form-actions { flex-direction: column-reverse; }
   .review-form-actions .button { width: 100%; }
+}
+
+/* Home page review carousel (ReviewsCarousel.tsx): one review across the full section, over its tour's photo. */
+.review-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  min-height: clamp(600px, 92svh, 860px);
+  background: var(--navy);
+  color: white;
+  touch-action: pan-y;
+}
+/* The trip callout drops its top padding after light sections; after this full-bleed photo it needs it back. */
+.review-stage + .trip-callout { padding-top: clamp(64px, 8.2vw, 124px); }
+.review-stage-photos, .review-stage-photos img { position: absolute; inset: 0; }
+.review-stage-photos { z-index: -2; }
+.review-stage-photos img { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .9s ease; }
+.review-stage-photos img[data-active='true'] { opacity: 1; }
+.review-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, rgb(8 20 34 / 88%) 0%, rgb(8 20 34 / 62%) 48%, rgb(8 20 34 / 22%) 100%),
+    linear-gradient(0deg, rgb(8 20 34 / 82%) 0%, transparent 55%),
+    linear-gradient(180deg, rgb(8 20 34 / 55%) 0%, transparent 28%);
+}
+.review-stage-inner {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: clamp(28px, 5vw, 56px);
+  padding-block: clamp(64px, 9vw, 112px) clamp(36px, 5vw, 64px);
+}
+.review-stage-heading .eyebrow { color: var(--sky-light); }
+.review-stage-heading h2 { margin-top: 10px; font-size: clamp(1.7rem, 3.2vw, 3rem); }
+.review-stage-live { align-self: center; }
+.review-slide { display: grid; gap: clamp(18px, 2.6vw, 28px); max-width: 920px; margin: 0; }
+.review-slide-stars { color: #f0b23a; font-size: 1.25rem; letter-spacing: .12em; }
+.review-slide-stars > span { color: rgb(255 255 255 / 28%); }
+.review-slide-quote { position: relative; margin: 0; }
+.review-slide-quote::before {
+  content: '“';
+  position: absolute;
+  top: -.1em;
+  left: -.04em;
+  z-index: -1;
+  color: rgb(159 210 244 / 16%);
+  font-family: var(--display);
+  font-size: clamp(7rem, 14vw, 12rem);
+  line-height: 1;
+}
+.review-slide-quote p {
+  font-size: clamp(1.35rem, 2.5vw, 2.25rem);
+  font-weight: 550;
+  line-height: 1.42;
+  letter-spacing: -.012em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.review-slide-quote--long p { font-size: clamp(1.05rem, 1.6vw, 1.4rem); line-height: 1.6; }
+.review-slide-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 28px; padding-top: clamp(16px, 2vw, 24px); border-top: 1px solid rgb(255 255 255 / 22%); }
+.review-slide-author { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; color: rgb(255 255 255 / 78%); }
+.review-slide-author strong { color: white; font-size: 1.08rem; }
+.review-slide-tour { border-color: rgb(255 255 255 / 55%); color: white; background: rgb(17 36 57 / 30%); backdrop-filter: blur(9px); }
+.review-slide-tour:hover { color: var(--ink); background: white; border-color: white; }
+.review-stage-controls { display: flex; align-items: center; gap: 10px; }
+.review-stage-progress { display: flex; flex: 1; gap: 8px; max-width: 420px; margin-right: auto; }
+.review-stage-progress button { flex: 1; display: grid; align-items: center; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
+.review-stage-progress i { display: block; height: 3px; border-radius: 3px; background: rgb(255 255 255 / 26%); overflow: hidden; }
+.review-stage-progress span { display: block; height: 100%; background: white; transform: scaleX(0); transform-origin: left; }
+/* Seen reviews stay filled; the active one is full unless GSAP is filling it over the slide's time. */
+.review-stage-progress button[data-seen='true'] span, .review-stage-progress button[aria-current='true'] span { transform: scaleX(1); }
+.review-stage-progress button:hover i { background: rgb(255 255 255 / 45%); }
+.review-stage-count { min-width: 64px; color: rgb(255 255 255 / 72%); font-size: .86rem; font-variant-numeric: tabular-nums; text-align: center; }
+.review-stage-button { display: grid; place-items: center; width: 46px; height: 46px; flex: none; border: 1px solid rgb(255 255 255 / 40%); border-radius: 50%; background: rgb(17 36 57 / 30%); color: white; backdrop-filter: blur(9px); cursor: pointer; transition: background-color .2s, color .2s, border-color .2s; }
+.review-stage-button:hover, .review-stage-button:focus-visible { background: white; border-color: white; color: var(--ink); }
+@media (max-width: 600px) {
+  .review-stage-photos img { object-position: 60% center; }
+  .review-stage::before { background: linear-gradient(0deg, rgb(8 20 34 / 92%) 0%, rgb(8 20 34 / 70%) 60%, rgb(8 20 34 / 45%) 100%); }
+  .review-stage-count { display: none; }
+  .review-stage-progress { flex-basis: 100%; max-width: none; }
+  .review-stage-controls { flex-wrap: wrap; justify-content: flex-end; }
 }
