@@ -565,8 +565,10 @@ export function useStackedHandoff(scope: RefObject<HTMLElement | null>) {
         scrollTrigger: covered,
       });
 
-      // The carousel mounts after the page's other triggers were measured.
-      ScrollTrigger.refresh();
+      // The carousel mounts after the page's other triggers were measured, so re-measure them. Not synchronously:
+      // a refresh inside this setup undid the home story scene's initial layer state (every photo stayed visible).
+      const frame = requestAnimationFrame(() => ScrollTrigger.refresh());
+      return () => cancelAnimationFrame(frame);
     });
 
     return () => media.revert();
