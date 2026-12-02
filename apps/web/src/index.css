@@ -1170,6 +1170,40 @@ html:has(.itinerary-gallery[open], .gear-preview[open]) { overflow: hidden; }
   .chat-fab-label { display: none; }
 }
 
+/* DEMO booking notices (BookingPulse.tsx): top-right, just below the 81px header so they never cover its CTA. */
+.booking-pulse {
+  position: fixed;
+  z-index: 11;
+  top: calc(max(0px, env(safe-area-inset-top)) + 96px);
+  right: max(16px, env(safe-area-inset-right));
+  display: flex;
+  align-items: flex-start;
+  width: min(340px, calc(100vw - 32px));
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: white;
+  color: var(--ink);
+  box-shadow: 0 14px 34px #050f1c38;
+  opacity: 0;
+  transform: translateX(24px);
+  pointer-events: none;
+  transition: opacity .35s ease, transform .35s ease;
+}
+@media (max-width: 760px) { .booking-pulse { top: calc(max(0px, env(safe-area-inset-top)) + 80px); } }
+.booking-pulse[data-visible='true'] { opacity: 1; transform: none; pointer-events: auto; }
+.booking-pulse-body { display: flex; flex: 1; min-width: 0; align-items: center; gap: 12px; padding: 10px 6px 10px 10px; }
+.booking-pulse-photo { flex: none; width: 56px; height: 56px; border-radius: 10px; object-fit: cover; background: var(--pale); }
+.booking-pulse-text { display: grid; gap: 2px; min-width: 0; font-size: .86rem; line-height: 1.35; }
+.booking-pulse-text strong { color: var(--blue); font-weight: 650; }
+.booking-pulse-who { font-weight: 650; }
+.booking-pulse-time { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: .76rem; }
+.booking-pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; }
+.booking-pulse-close { flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin: 6px 6px 0 0; border-radius: 50%; color: var(--muted); }
+.booking-pulse-close:hover { background: #e2edf8; color: var(--ink); }
+@media (prefers-reduced-motion: reduce) {
+  .booking-pulse { transform: none; transition: opacity .2s; }
+}
+
 .chat-page { display: grid; grid-template-columns: minmax(0, 820px) minmax(260px, 360px); align-items: start; gap: 20px clamp(20px, 3vw, 40px); padding-block: clamp(28px, 4vw, 56px) clamp(56px, 7vw, 96px); }
 .chat-heading { grid-column: 1 / -1; }
 .chat-channels { display: grid; gap: 14px; padding: 22px; border: 1px solid var(--line); border-radius: 18px; background: #e2edf8; }
