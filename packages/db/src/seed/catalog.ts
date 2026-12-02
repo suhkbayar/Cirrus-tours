@@ -50,7 +50,8 @@ function seedVideo(slug: string): TourVideoDTO | null {
   return { url: `${base}.mp4`, smallUrl: `${base}-small.mp4`, posterUrl: `${base}.jpg`, posterSmallUrl: `${base}-small.jpg` };
 }
 
-function tourValue(tour: CatalogTourSnapshot, sortOrder: number, publishedAt: Date): Omit<NewTour, 'id'> {
+/** Exported for tests: the tour row the seed inserts. */
+export function tourValue(tour: CatalogTourSnapshot, sortOrder: number, publishedAt: Date): Omit<NewTour, 'id'> {
   return {
     slug: tour.id,
     status: 'published',
@@ -76,7 +77,8 @@ function tourValue(tour: CatalogTourSnapshot, sortOrder: number, publishedAt: Da
   };
 }
 
-function tourRelations(tour: CatalogTourSnapshot, tourId: string) {
+/** Exported for tests: the photo and day rows the seed inserts for one tour. */
+export function tourRelations(tour: CatalogTourSnapshot, tourId: string) {
   const photosByFile = new Map<string, NewTourPhoto>();
 
   const addPhoto = (photo: CatalogTourSnapshot['photo']) => {

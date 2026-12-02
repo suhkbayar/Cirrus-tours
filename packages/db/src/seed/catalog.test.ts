@@ -1,8 +1,11 @@
-import { beforeAll, expect, it } from 'vitest';
-import { listActiveGear, listPublishedTours } from '../catalog.js';
+import { inArray } from 'drizzle-orm';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { listActiveGear } from '../catalog.js';
+import { getDb } from '../client.js';
+import { tours } from '../schema/index.js';
 import { describeDb } from '../test/db.js';
 import { catalogGear, catalogTours, type CatalogTourSnapshot } from './catalog-data.js';
-import { seedCatalog } from './catalog.js';
+import { seedCatalog, tourRelations, tourValue } from './catalog.js';
 
 function expectedPhotos(tour: CatalogTourSnapshot) {
   const photos = new Map<string, { url: string; alt: string }>();
@@ -17,44 +20,71 @@ function expectedPhotos(tour: CatalogTourSnapshot) {
 const expectedPhotoCount = catalogTours.reduce((count, tour) => count + expectedPhotos(tour).length, 0);
 const expectedDayCount = catalogTours.reduce((count, tour) => count + tour.itinerary.length, 0);
 
+describe('catalog seed rows', () => {
+  it.each(catalogTours.map((tour, index) => [tour.id, tour, index] as const))(
+    'builds %s with its content, photos and days',
+    (_slug, tour, sortOrder) => {
+      const value = tourValue(tour, sortOrder, new Date(0));
+      const { photos, days } = tourRelations(tour, 'tour-id');
+
+      expect(value).toMatchObject({
+        slug: tour.id,
+        status: 'published',
+        nameEn: tour.name,
+        days: tour.days,
+        seasons: [...tour.seasons],
+        sortOrder,
+      });
+      expect(photos.map(({ url, altEn, position, tourId }) => ({ url, alt: altEn, position, tourId }))).toEqual(
+        expectedPhotos(tour).map((photo, position) => ({ ...photo, position, tourId: 'tour-id' })),
+      );
+      // The cover is the first photo.
+      expect(photos[0]?.url).toBe(`/photos/${tour.photo.file}.webp`);
+
+      const photoUrlById = new Map(photos.map((photo) => [photo.id, photo.url]));
+      expect(
+        days.map((day) => ({
+          position: day.position,
+          days: day.daysLabelEn,
+          title: day.titleEn,
+          description: day.descriptionEn,
+          place: day.placeEn,
+          photo: photoUrlById.get(day.photoId!),
+          overnight: day.overnightEn,
+          drive: day.driveEn,
+          meals: day.meals,
+        })),
+      ).toEqual(
+        tour.itinerary.map((stop, position) => ({
+          position,
+          days: stop.days,
+          title: stop.title,
+          description: stop.description,
+          place: stop.place,
+          photo: `/photos/${stop.photo.file}.webp`,
+          overnight: null,
+          drive: null,
+          meals: [],
+        })),
+      );
+    },
+  );
+});
+
 describeDb('catalog seed', () => {
   beforeAll(async () => {
     await seedCatalog();
   });
 
-  it('seeds the six static tours with their content and photos', async () => {
-    const seededIds = new Set(catalogTours.map((tour) => tour.id));
-    const actual = (await listPublishedTours())
-      .filter((tour) => seededIds.has(tour.id))
-      .map((tour) => ({
-        id: tour.id,
-        name: tour.name,
-        days: tour.days,
-        seasons: tour.seasons,
-        photo: tour.photo,
-        photos: tour.photos,
-        itinerary: tour.itinerary,
-      }));
-    const expected = catalogTours.map((tour) => ({
-      id: tour.id,
-      name: tour.name,
-      days: tour.days,
-      seasons: tour.seasons,
-      photo: { url: `/photos/${tour.photo.file}.webp`, alt: tour.photo.alt },
-      photos: expectedPhotos(tour),
-      itinerary: tour.itinerary.map((stop) => ({
-        days: stop.days,
-        title: stop.title,
-        description: stop.description,
-        place: stop.place,
-        photo: { url: `/photos/${stop.photo.file}.webp`, alt: stop.photo.alt },
-        overnight: null,
-        drive: null,
-        meals: [],
-      })),
-    }));
+  // The seed never overwrites existing rows, so on a shared database the content may since have been edited
+  // in the admin. Content is checked without a database below; here only presence is checked.
+  it('has a row for each of the six static tours', async () => {
+    const rows = await getDb()
+      .select({ slug: tours.slug })
+      .from(tours)
+      .where(inArray(tours.slug, catalogTours.map((tour) => tour.id)));
 
-    expect(actual).toEqual(expected);
+    expect(rows.map((row) => row.slug).sort()).toEqual(catalogTours.map((tour) => tour.id).sort());
   });
 
   it('seeds the 17 static gear ids with their prices', async () => {
