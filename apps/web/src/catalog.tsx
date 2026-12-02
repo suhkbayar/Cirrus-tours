@@ -36,7 +36,7 @@ function CatalogShell({ error, onRetry }: { error?: boolean; onRetry?: () => voi
   return (
     <>
       <a className="skip-link" href="#main">Skip to content</a>
-      <Header />
+      <Header overlay />
       <main id="main">
         <section className="detail-hero">
           <PhotoImage photo={photos.sunset} eager />

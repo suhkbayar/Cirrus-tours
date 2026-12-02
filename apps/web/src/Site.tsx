@@ -53,15 +53,19 @@ export function Brand({ stacked = false, linked = true, onLight = false }: { sta
   );
 }
 
-export function Header({ home = false }: { home?: boolean }) {
+/**
+ * `overlay` lays the header over a dark photo hero (white text, the home page look).
+ * Without it the same layout is drawn in ink for light page tops.
+ */
+export function Header({ home = false, overlay = home }: { home?: boolean; overlay?: boolean }) {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   const close = () => setOpen(false);
 
   return (
-    <header className={'site-header' + (home ? ' site-header--hero' : '')}>
+    <header className={'site-header' + (overlay ? ' site-header--hero' : '')}>
       <div className="shell header-inner">
-        <Brand onLight={!home} />
+        <Brand onLight={!overlay} />
         <button type="button" className="menu-toggle" aria-expanded={open} aria-controls="main-navigation" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(!open)}>
           {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
         </button>

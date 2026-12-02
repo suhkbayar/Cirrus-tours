@@ -93,10 +93,16 @@ img { display: block; max-width: 100%; }
 .text-link { display: inline-flex; align-items: center; gap: 8px; width: fit-content; color: var(--blue); font-size: .94rem; font-weight: 650; }
 .text-link:hover { text-decoration: underline; text-underline-offset: 4px; }
 
-.site-header { position: relative; z-index: 5; background: var(--paper); border-bottom: 1px solid var(--line); }
-.site-header--hero { position: absolute; inset: 0 0 auto; color: white; border-bottom: 0; background: transparent; }
-.header-inner { min-height: 81px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
-.site-header--hero .header-inner { border-bottom: 1px solid rgb(255 255 255 / 31%); }
+/* One header look on every page: transparent, a hairline under the shell, an outlined CTA pill.
+   Over a photo hero it is absolute and white (.site-header--hero); on light page tops it stays in
+   flow, in ink, on the same colour as the section below it. */
+.site-header { position: relative; z-index: 5; background: transparent; }
+.site-header:has(+ main > .inner-hero:first-child) { background: #e2edf8; }
+.site-header--hero { position: absolute; inset: 0 0 auto; color: white; }
+.header-inner { min-height: 81px; display: flex; align-items: center; justify-content: space-between; gap: 24px; border-bottom: 1px solid rgb(19 35 54 / 18%); }
+.site-header--hero .header-inner { border-bottom-color: rgb(255 255 255 / 31%); }
+/* The overlaid header covers the top of the photo hero, so its copy keeps clear of it. */
+.site-header--hero + main > .detail-hero:first-child { padding-top: 81px; }
 .brand { display: inline-flex; align-items: center; gap: 9px; width: fit-content; flex-shrink: 0; }
 .brand-crop {
   position: relative;
@@ -116,9 +122,10 @@ img { display: block; max-width: 100%; }
 .brand-crop--stacked { width: 104px; --crop-x: 443; --crop-y: 211; --crop-width: 457; --crop-height: 445; }
 .navigation { display: flex; align-items: center; gap: clamp(16px, 2.65vw, 38px); font-size: .92rem; font-weight: 550; }
 .navigation > a:not(.button):hover, .navigation a[aria-current='page']:not(.button) { text-decoration: underline; text-underline-offset: 5px; }
-.header-cta { background: var(--blue); color: white; min-height: 43px; }
-.site-header--hero .header-cta { margin-left: 6px; border-color: rgb(255 255 255 / 56%); background: rgb(17 36 57 / 27%); backdrop-filter: blur(9px); }
-.site-header--hero .header-cta:hover { color: var(--ink); background: white; }
+.header-cta { min-height: 43px; margin-left: 6px; border-color: rgb(19 35 54 / 42%); color: var(--ink); background: rgb(255 255 255 / 35%); backdrop-filter: blur(9px); }
+.header-cta:hover { color: white; background: var(--ink); border-color: var(--ink); }
+.site-header--hero .header-cta { border-color: rgb(255 255 255 / 56%); color: white; background: rgb(17 36 57 / 27%); }
+.site-header--hero .header-cta:hover { color: var(--ink); background: white; border-color: white; }
 @media (min-width: 761px) and (max-width: 1100px) { .navigation { gap: 15px; font-size: .86rem; } .header-cta { padding-inline: 14px; } }
 .menu-toggle { display: none; }
 
@@ -1029,6 +1036,7 @@ html:has(.itinerary-gallery[open], .gear-preview[open]) { overflow: hidden; }
   .itinerary-photo--mobile figcaption { inset: auto 12px 11px; font-size: .9rem; }
   .itinerary-gallery-stage { height: auto; max-height: min(52dvh, 460px); aspect-ratio: 4 / 3; }
   .header-inner { min-height: 67px; gap: 12px; }
+  .site-header--hero + main > .detail-hero:first-child { padding-top: 67px; }
   .menu-toggle { display: grid; place-items: center; width: 43px; height: 43px; border: 1px solid currentColor; border-radius: 50%; }
   .navigation { display: none; position: absolute; top: calc(100% + 6px); inset-inline: var(--gutter); align-items: stretch; padding: 9px; border: 1px solid var(--line); border-radius: 14px; background: #f9fbfe; color: var(--ink); box-shadow: 0 8px 22px #0c234431; }
   .navigation--open { display: grid; gap: 0; }

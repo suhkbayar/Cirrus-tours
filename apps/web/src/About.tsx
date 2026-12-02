@@ -12,7 +12,7 @@ const promises = [
 
 export function AboutPage() {
   return (
-    <Page title="About us">
+    <Page title="About us" photoHero>
       <section className="detail-hero about-hero">
         <img
           src="/photos/about-hero.webp"

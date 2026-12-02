@@ -360,7 +360,7 @@ function Planner({ query }: { query: URLSearchParams }) {
   }
 
   return (
-    <Page title={gift ? 'Plan a gift journey' : 'Plan a trip'}>
+    <Page title={gift ? 'Plan a gift journey' : 'Plan a trip'} photoHero>
       <section className="detail-hero planner-hero">
         {/* Keyed so a newly chosen journey's photo fades in. */}
         <PhotoImage key={heroPhoto.url} photo={heroPhoto} eager />

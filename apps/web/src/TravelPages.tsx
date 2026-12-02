@@ -12,7 +12,8 @@ import { useItineraryMotion, useItineraryPhotoMotion } from './motion';
 import { useTourHeroMotion } from './tour-transition';
 import { giftTours, lengths, photos, readFilters, regions, type ItineraryStop } from './travel';
 
-export function Page({ title, children }: { title: string; children: ReactNode }) {
+/** `photoHero`: the page opens with a dark photo hero (.detail-hero) that the header overlays. */
+export function Page({ title, photoHero = false, children }: { title: string; photoHero?: boolean; children: ReactNode }) {
   useEffect(() => {
     const originalTitle = document.title;
     document.title = title + ' | Cirrus Tours';
@@ -22,7 +23,7 @@ export function Page({ title, children }: { title: string; children: ReactNode }
   return (
     <>
       <a className="skip-link" href="#main">Skip to content</a>
-      <Header />
+      <Header overlay={photoHero} />
       <main id="main">{children}</main>
       <Footer />
     </>
@@ -128,7 +129,7 @@ export function TourDetailPage() {
   const openGallery = (index: number, opener: HTMLButtonElement) => setGallery({ tourId: tour.id, index, opener });
 
   return (
-    <Page title={tour.name}>
+    <Page title={tour.name} photoHero>
       <section className="detail-hero" ref={hero}>
         <PhotoImage photo={tour.photo} eager />
         <div className="shell detail-hero-copy">
@@ -210,7 +211,7 @@ export function GiftPage() {
   const { tours } = useCatalog();
   const gifts = giftTours.flatMap((id) => tours.find((tour) => tour.id === id) ?? []);
   return (
-    <Page title="Gift a journey">
+    <Page title="Gift a journey" photoHero>
       <section className="detail-hero">
         <PhotoImage photo={photos.sunset} eager />
         <div className="shell detail-hero-copy">
