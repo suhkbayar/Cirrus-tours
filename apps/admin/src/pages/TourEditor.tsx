@@ -322,9 +322,7 @@ export default function TourEditor() {
             <PhotosSection tourId={tour.id} photos={tour.photos} errors={errors} onChange={changePhotos} />
             <VideoSection
               tourId={tour.id}
-              featured={draft.featured}
               video={tour.video}
-              onFeaturedChange={(featured) => edit({ featured })}
               onVideoChange={(video) => setTour((current) => (current ? { ...current, video } : current))}
             />
             <PricingSection price={draft.price} errors={errors} onChange={(price) => edit({ price })} />

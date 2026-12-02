@@ -17,10 +17,7 @@ import { cardClass, labelClass, secondaryButtonClass, sectionTitleClass } from '
 
 type VideoSectionProps = {
   tourId: string;
-  featured: boolean;
   video: TourVideoDTO | null;
-  /** Part of the draft: saved with "Save changes". */
-  onFeaturedChange: (featured: boolean) => void;
   /** The clip is saved by its own requests, so the page just takes over the new value. */
   onVideoChange: (video: TourVideoDTO | null) => void;
 };
@@ -38,8 +35,8 @@ function describe(error: unknown): string {
   return 'Something went wrong. Try again.';
 }
 
-/** The home page carousel: whether the tour is in it, and the looping clip its card plays. */
-export default function VideoSection({ tourId, featured, video, onFeaturedChange, onVideoChange }: VideoSectionProps) {
+/** The looping clip a tour's card plays in the home page carousel, which shows every published tour. */
+export default function VideoSection({ tourId, video, onVideoChange }: VideoSectionProps) {
   const [upload, setUpload] = useState<Upload>(null);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState('');
@@ -113,25 +110,14 @@ export default function VideoSection({ tourId, featured, video, onFeaturedChange
         Home page carousel
       </h2>
 
-      <label className="mt-4 flex cursor-pointer items-start gap-3">
-        <input
-          type="checkbox"
-          checked={featured}
-          onChange={(event) => onFeaturedChange(event.target.checked)}
-          className="mt-0.5 size-4 accent-blue"
-        />
-        <span>
-          <span className={labelClass}>Show in “Find your Mongolia” on the home page</span>
-          <span className="block text-xs text-muted">
-            Only published tours appear, in the order of the tours list. Saved with “Save changes”.
-          </span>
-        </span>
-      </label>
+      <p className="mt-1 text-xs text-muted">
+        Every published tour appears in “Find your Mongolia” on the home page, in the order of the tours list.
+      </p>
 
       <div className="mt-5">
         <p className={labelClass}>Card video</p>
         <p className="text-xs text-muted">
-          A silent clip that loops on the tour’s card. It is saved as soon as it uploads. {featured && !video && 'Without one, the card shows the cover photo.'}
+          A silent clip that loops on the tour’s card. It is saved as soon as it uploads. {!video && 'Without one, the card shows the cover photo.'}
         </p>
 
         {video ? (

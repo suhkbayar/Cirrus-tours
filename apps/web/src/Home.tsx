@@ -93,7 +93,7 @@ function Hero() {
 }
 
 // The tours first shown in the carousel have wide backdrop photos in a region folder in /public
-// (-small variants are for screens up to 760px). Any other featured tour uses its cover photo.
+// (-small variants are for screens up to 760px). Any other tour uses its cover photo.
 function regionBackdrop(folder: string, name: string) {
   // Encoded because folder names may hold spaces or non-ASCII letters, and srcSet splits on spaces.
   const base = encodeURI('/' + folder + '/' + name);
@@ -117,7 +117,7 @@ function videoMedia(video: TourVideoDTO): LoopingVideoMedia {
   };
 }
 
-/** The carousel media of a featured tour, all chosen in the admin except the four region backdrops. */
+/** The carousel media of a tour, all chosen in the admin except the four region backdrops. */
 function featuredMedia(tour: TourDTO) {
   const fallback = tour.photo?.url ?? tour.video?.posterUrl ?? null;
   const backdrop = regionBackdrops[tour.id] ?? (fallback ? { backdrop: fallback, backdropSmall: fallback } : null);
@@ -175,6 +175,7 @@ function FeaturedTours({ featuredTours }: { featuredTours: FeaturedTour[] }) {
             // Only scrolls in the swipeable layout; the pinned layout is driven by the page scroll.
             const stage = event.currentTarget;
             const [first, second] = stage.children as HTMLCollectionOf<HTMLElement>;
+            if (!second) return;
             const step = second.offsetLeft - first.offsetLeft;
             const atEnd = stage.scrollLeft >= stage.scrollWidth - stage.clientWidth - 2;
             setActive(atEnd ? last : Math.min(last, Math.round(stage.scrollLeft / step)));
@@ -479,8 +480,8 @@ export default function Home() {
   const root = useRef<HTMLDivElement>(null);
   const [chapter, setChapter] = useState(0);
   const reels = useMediaQuery(reelsQuery);
-  // The catalog is already in the admin's tour order.
-  const featuredTours: FeaturedTour[] = tours.filter((tour) => tour.featured).map((tour) => ({ ...tour, media: featuredMedia(tour) }));
+  // Every published tour, already in the admin's tour order.
+  const featuredTours: FeaturedTour[] = tours.map((tour) => ({ ...tour, media: featuredMedia(tour) }));
   const storyTours = tours.filter((tour) => tour.photo).slice(0, maxStories);
   useHomeMotion(root, setChapter, reels, storyTours.map((tour) => tour.id).join(' '));
 

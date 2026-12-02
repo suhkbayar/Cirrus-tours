@@ -72,7 +72,7 @@ export type AdminTour = {
   introductionMn: string | null;
   priceFromCents: number | null;
   inclusions: InclusionDTO[];
-  /** Shown in the home page carousel; part of the draft. */
+  /** No longer shown in the editor (the home carousel lists every published tour); kept so saves leave it unchanged. */
   featured: boolean;
   /** The card clip; saved by its own requests (lib/upload-video.ts), like photos. */
   video: TourVideoDTO | null;
