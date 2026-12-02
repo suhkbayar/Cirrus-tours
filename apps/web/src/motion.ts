@@ -526,3 +526,50 @@ export function useReviewCarouselMotion(
     progress.current?.paused(!playing);
   }, [playing]);
 }
+
+/**
+ * Hand-off from the home review carousel to the trip callout right after it: the carousel holds in place (pinned,
+ * from its top, or from its bottom when it is taller than the screen) while the callout slides up over it, and
+ * the covered carousel shrinks back and dims. Rounded top corners on the callout straighten as it arrives.
+ */
+export function useStackedHandoff(scope: RefObject<HTMLElement | null>) {
+  useGSAP(() => {
+    const stage = scope.current;
+    const next = stage?.nextElementSibling;
+    if (!stage || !(next instanceof HTMLElement) || !next.classList.contains('trip-callout')) return;
+
+    const media = gsap.matchMedia();
+    media.add('(prefers-reduced-motion: no-preference)', () => {
+      ScrollTrigger.create({
+        trigger: stage,
+        start: () => (stage.offsetHeight > window.innerHeight ? 'bottom bottom' : 'top top'),
+        endTrigger: next,
+        end: 'top top',
+        pin: true,
+        pinSpacing: false,
+        invalidateOnRefresh: true,
+      });
+
+      const covered = { trigger: next, start: 'top bottom', end: 'top top', scrub: true } as const;
+      gsap.fromTo(stage.children, { scale: 1, opacity: 1 }, {
+        scale: 0.9,
+        opacity: 0.25,
+        transformOrigin: '50% 30%',
+        ease: 'none',
+        scrollTrigger: covered,
+      });
+      gsap.fromTo(next, { borderTopLeftRadius: 36, borderTopRightRadius: 36 }, {
+        borderTopLeftRadius: 0,
+        borderTopRightRadius: 0,
+        ease: 'none',
+        scrollTrigger: covered,
+      });
+
+      // The carousel mounts after the page's other triggers were measured.
+      ScrollTrigger.refresh();
+    });
+
+    return () => media.revert();
+  }, { scope });
+}
+

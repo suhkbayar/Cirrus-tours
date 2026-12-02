@@ -274,17 +274,20 @@ export function LoopingVideo({ media, className, eager = false, active, ...rest 
 
 export function TripCallout() {
   return (
-    <section className="trip-callout section-space">
-      <div className="shell callout-panel" data-reveal>
-        <LoopingVideo media={calloutMedia} className="callout-photo" />
-        <div>
+    // Same full-bleed layout as the home review carousel (components/reviews/reviews.css → .review-stage).
+    <section className="trip-callout" aria-labelledby="trip-callout-title">
+      <LoopingVideo media={calloutMedia} className="callout-photo" />
+      <div className="shell callout-inner">
+        <div className="callout-heading" data-reveal>
           <p className="eyebrow"><span className="diamond" /> Inbound & outbound</p>
-          <h2>Where to next?</h2>
-          <p>Start with the Gobi or a country you’ve always wanted to visit. Build a trip around the people, places and moments you want to spend time with.</p>
+          <h2 id="trip-callout-title">Where to next?</h2>
         </div>
-        <div className="callout-actions">
-          <Link className="button button--sky" to="/plan">Plan a Mongolia trip <ArrowRight size={18} aria-hidden="true" /></Link>
-          <Link className="button button--light-outline" to="/plan?direction=outbound">Travel from Mongolia <ArrowUpRight size={18} aria-hidden="true" /></Link>
+        <div className="callout-body" data-reveal>
+          <p className="callout-lead">Start with the Gobi or a country you’ve always wanted to visit. Build a trip around the people, places and moments you want to spend time with.</p>
+          <div className="callout-actions">
+            <Link className="button button--sky" to="/plan">Plan a Mongolia trip <ArrowRight size={18} aria-hidden="true" /></Link>
+            <Link className="button button--light-outline" to="/plan?direction=outbound">Travel from Mongolia <ArrowUpRight size={18} aria-hidden="true" /></Link>
+          </div>
         </div>
       </div>
     </section>

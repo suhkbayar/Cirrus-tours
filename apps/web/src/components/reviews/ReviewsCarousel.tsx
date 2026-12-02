@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { Link } from 'react-router';
 import { listReviews, type PublicReviewDTO } from '../../api/reviews';
 import { useCatalog } from '../../catalog';
-import { useReviewCarouselMotion } from '../../motion';
+import { useReviewCarouselMotion, useStackedHandoff } from '../../motion';
 import { countryFlag } from './countries';
 import { formatTripMonth } from './review-format';
 import './reviews.css';
@@ -80,6 +80,7 @@ function ReviewStage({ reviews }: { reviews: PublicReviewDTO[] }) {
   const autoplay = count > 1 && !reducedMotion;
   const playing = autoplay && !userPaused && !held && onScreen && pageVisible;
   useReviewCarouselMotion(root, active, count, playing, slideSeconds, next);
+  useStackedHandoff(root);
 
   const review = reviews[active];
   if (!review) return null;

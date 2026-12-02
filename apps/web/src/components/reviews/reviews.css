@@ -103,8 +103,8 @@
   color: white;
   touch-action: pan-y;
 }
-/* The trip callout drops its top padding after light sections; after this full-bleed photo it needs it back. */
-.review-stage + .trip-callout { padding-top: clamp(64px, 8.2vw, 124px); }
+/* The trip callout follows with no gap and slides over this section while it is pinned (useStackedHandoff). */
+.review-stage + .trip-callout { z-index: 2; }
 .review-stage-photos, .review-stage-photos img { position: absolute; inset: 0; }
 .review-stage-photos { z-index: -2; }
 .review-stage-photos img { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .9s ease; }
@@ -131,18 +131,7 @@
 .review-slide { display: grid; gap: clamp(18px, 2.6vw, 28px); max-width: 920px; margin: 0; }
 .review-slide-stars { color: #f0b23a; font-size: 1.25rem; letter-spacing: .12em; }
 .review-slide-stars > span { color: rgb(255 255 255 / 28%); }
-.review-slide-quote { position: relative; margin: 0; }
-.review-slide-quote::before {
-  content: '“';
-  position: absolute;
-  top: -.1em;
-  left: -.04em;
-  z-index: -1;
-  color: rgb(159 210 244 / 16%);
-  font-family: var(--display);
-  font-size: clamp(7rem, 14vw, 12rem);
-  line-height: 1;
-}
+.review-slide-quote { margin: 0; }
 .review-slide-quote p {
   font-size: clamp(1.35rem, 2.5vw, 2.25rem);
   font-weight: 550;
