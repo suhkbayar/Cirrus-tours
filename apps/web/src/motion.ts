@@ -7,13 +7,15 @@ gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 const fullFrame = 'inset(0% 0% 0% 0%)';
 
-const storyMotion: Record<string, { mask: string; from: gsap.TweenVars; to?: gsap.TweenVars; duration: number }> = {
-  'gobi-dunes': { mask: 'inset(0% 90% 0% 0%)', from: { scale: 1.14, xPercent: -5 }, duration: 0.85 },
-  ger: { mask: 'inset(18% 0% 0% 0%)', from: { scale: 1.10, yPercent: 4 }, duration: 0.72 },
-  'altai-eagle': { mask: fullFrame, from: { scale: 1 }, to: { scale: 1.09, transformOrigin: '36% 61%' }, duration: 0.96 },
-  naadam: { mask: 'inset(0% 0% 0% 75%)', from: { scale: 1.13, xPercent: 5 }, duration: 0.48 },
-  'erdene-zuu': { mask: 'inset(0% 0% 36% 0%)', from: { scale: 1.13, yPercent: -4 }, duration: 0.8 },
-};
+/** Story chapter photo transitions, used in turn by chapter position (the chapters are tours from the admin). */
+const storyMotion: { mask: string; from: gsap.TweenVars; to?: gsap.TweenVars; duration: number }[] = [
+  { mask: 'inset(0% 90% 0% 0%)', from: { scale: 1.14, xPercent: -5 }, duration: 0.85 },
+  { mask: 'inset(18% 0% 0% 0%)', from: { scale: 1.10, yPercent: 4 }, duration: 0.72 },
+  { mask: fullFrame, from: { scale: 1 }, to: { scale: 1.09, transformOrigin: '50% 50%' }, duration: 0.96 },
+  { mask: 'inset(0% 0% 0% 75%)', from: { scale: 1.13, xPercent: 5 }, duration: 0.48 },
+  { mask: 'inset(0% 0% 36% 0%)', from: { scale: 1.13, yPercent: -4 }, duration: 0.8 },
+];
+const storyTheme = (index: number) => storyMotion[index % storyMotion.length];
 
 export function useDestinationMotion(scope: RefObject<HTMLDivElement | null>, selected: number) {
   const previous = useRef(selected);
@@ -227,8 +229,11 @@ function sectionTransitions(within: (selector: string) => HTMLElement[], hero: H
   }
 }
 
-/** `reels` is which featured layout is mounted; switching it rebuilds the scroll triggers. */
-export function useHomeMotion(scope: RefObject<HTMLDivElement | null>, setChapter: (index: number) => void, reels: boolean) {
+/**
+ * `reels` is which featured layout is mounted and `storyKey` names the story chapters shown; a change to either
+ * rebuilds the scroll triggers.
+ */
+export function useHomeMotion(scope: RefObject<HTMLDivElement | null>, setChapter: (index: number) => void, reels: boolean, storyKey: string) {
   useGSAP(() => {
     const media = gsap.matchMedia();
     const within = gsap.utils.selector(scope);
@@ -260,10 +265,9 @@ export function useHomeMotion(scope: RefObject<HTMLDivElement | null>, setChapte
         });
       }
 
-      for (const chapter of chapters) {
-        const theme = storyMotion[chapter.dataset.chapter ?? ''];
+      for (const [index, chapter] of chapters.entries()) {
         gsap.fromTo(chapter.querySelectorAll('.story-chapter-copy > :not(a)'), { y: 17, opacity: 0 }, {
-          y: 0, opacity: 1, duration: (theme?.duration ?? 0.8) * 0.78,
+          y: 0, opacity: 1, duration: storyTheme(index).duration * 0.78,
           stagger: 0.075, ease: 'power3.out',
           clearProps: 'opacity,transform',
           scrollTrigger: { trigger: chapter.querySelector('.story-chapter-copy'), start: 'top 94%', once: true },
@@ -285,6 +289,7 @@ export function useHomeMotion(scope: RefObject<HTMLDivElement | null>, setChapte
       const scene = within<HTMLElement>('.story-layout')[0];
       const layers = within<HTMLElement>('[data-story-layer]');
       const progress = within<HTMLElement>('[data-story-progress]')[0];
+      if (!scene || layers.length === 0) return;
       let active = -1;
       let transition: gsap.core.Timeline | undefined;
       let chapterStarts = chapters.map((chapter) => chapter.offsetTop);
@@ -295,7 +300,7 @@ export function useHomeMotion(scope: RefObject<HTMLDivElement | null>, setChapte
         transition?.progress(1).kill();
         const outgoing = layers[active];
         const incoming = layers[index];
-        const theme = storyMotion[chapters[index].dataset.chapter ?? ''] ?? storyMotion.ger;
+        const theme = storyTheme(index);
         active = index;
         setChapter(index);
 
@@ -313,7 +318,7 @@ export function useHomeMotion(scope: RefObject<HTMLDivElement | null>, setChapte
       });
 
       swap(0);
-      gsap.fromTo(layers[0], { clipPath: storyMotion['gobi-dunes'].mask }, {
+      gsap.fromTo(layers[0], { clipPath: storyTheme(0).mask }, {
         clipPath: fullFrame, duration: 0.85, ease: 'power2.out',
         scrollTrigger: { trigger: scene, start: 'top bottom', once: true },
       });
@@ -341,7 +346,7 @@ export function useHomeMotion(scope: RefObject<HTMLDivElement | null>, setChapte
     });
 
     return () => media.revert();
-  }, { scope, dependencies: [reels], revertOnUpdate: true });
+  }, { scope, dependencies: [reels, storyKey], revertOnUpdate: true });
 }
 
 export function useItineraryMotion(

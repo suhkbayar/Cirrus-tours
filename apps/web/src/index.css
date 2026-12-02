@@ -405,6 +405,7 @@ html:has(.reels) { scroll-snap-type: y proximity; }
 .story-chapter h3 { font-family: var(--display); font-size: clamp(1.5rem, 3vw, 2.85rem); letter-spacing: -.045em; margin: 13px 0 16px; line-height: 1.13; text-wrap: balance; }
 .story-chapter-copy > p:not(.eyebrow) { font-size: clamp(.97rem, 1.45vw, 1.15rem); color: #d0dbe9; line-height: 1.66; text-wrap: pretty; }
 .story-chapter .text-link { margin-top: 20px; color: #e1efff; }
+.story-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; line-clamp: 5; overflow: hidden; }
 .story-inline-photo { display: none; }
 
 .destination-picker { display: grid; grid-template-columns: minmax(0, 1.34fr) minmax(0, 1fr); gap: clamp(12px, 2vw, 26px); }

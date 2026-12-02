@@ -6,7 +6,7 @@ import DestinationMap from './DestinationMap';
 import { useCatalog } from './catalog';
 import { Footer, Header, LoopingVideo, PhotoImage, TourCard, TripCallout, type LoopingVideoMedia } from './Site';
 import { useDestinationMotion, useFeaturedMotion, useHomeMotion } from './motion';
-import { giftTours, lengths, questions, readFilters, regions, seasons, stories } from './travel';
+import { giftTours, lengths, questions, readFilters, regions, seasons } from './travel';
 
 export function TourFilters({ values, onSubmit, label }: {
   values?: URLSearchParams;
@@ -418,14 +418,71 @@ function NewYearGift({ tours }: { tours: TourDTO[] }) {
   );
 }
 
+/** How many tours the Stories section shows, in the admin's tour order. */
+const maxStories = 5;
+
+/** One scroll chapter per published tour with a cover photo: cover, name, region, introduction and a link. */
+function Stories({ storyTours, chapter }: { storyTours: TourDTO[]; chapter: number }) {
+  return (
+    <section className="stories section-space" id="stories" aria-labelledby="stories-title" data-scroll-section>
+      <div className="shell">
+        <div className="section-rule" data-section-rule />
+        <div className="section-heading" data-reveal>
+          <div><p className="eyebrow"><span className="diamond" /> Stories from Mongolia</p><h2 id="stories-title">A land still<br />in motion.</h2></div>
+          <p>Follow the routes and traditions that have shaped life across Mongolia.</p>
+        </div>
+        <div className="story-layout">
+          <div className="story-visual">
+            <div className="story-frames" aria-hidden="true">
+              {storyTours.map((tour) => (
+                <div className="story-frame" data-story-layer key={tour.id}>
+                  <PhotoImage photo={tour.photo} decorative />
+                  <div className="story-caption"><MapPin size={15} /> {storyPlace(tour)}</div>
+                </div>
+              ))}
+              <div className="story-progress"><span data-story-progress /></div>
+            </div>
+            <nav className="story-index" aria-label="Story chapters">
+              {storyTours.map((tour, index) => (
+                <a key={tour.id} href={'#chapter-' + (index + 1)} aria-label={tour.name} aria-current={chapter === index ? 'step' : undefined}>
+                  {String(index + 1).padStart(2, '0')}
+                </a>
+              ))}
+            </nav>
+          </div>
+          <div className="story-chapters">
+            {storyTours.map((tour, index) => (
+              <article className="story-chapter" data-chapter={tour.id} id={'chapter-' + (index + 1)} key={tour.id}>
+                <PhotoImage className="story-inline-photo" photo={tour.photo} />
+                <div className="story-chapter-copy">
+                  <p className="eyebrow"><span className="diamond" /> {storyPlace(tour)} · {tour.days} days</p>
+                  <h3>{tour.name}</h3>
+                  <p className="story-text">{tour.introduction}</p>
+                  <Link className="text-link" to={'/tours/' + tour.id}>See the journey <ArrowUpRight size={17} aria-hidden="true" /></Link>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function storyPlace(tour: TourDTO) {
+  const region = regions.find((entry) => entry.id === tour.region);
+  return region ? region.name + ' · ' + region.location : tour.type;
+}
+
 export default function Home() {
   const { tours } = useCatalog();
   const root = useRef<HTMLDivElement>(null);
   const [chapter, setChapter] = useState(0);
   const reels = useMediaQuery(reelsQuery);
-  useHomeMotion(root, setChapter, reels);
   // The catalog is already in the admin's tour order.
   const featuredTours: FeaturedTour[] = tours.filter((tour) => tour.featured).map((tour) => ({ ...tour, media: featuredMedia(tour) }));
+  const storyTours = tours.filter((tour) => tour.photo).slice(0, maxStories);
+  useHomeMotion(root, setChapter, reels, storyTours.map((tour) => tour.id).join(' '));
 
   return (
     <div ref={root} className="home">
@@ -435,50 +492,7 @@ export default function Home() {
         <Hero />
         {featuredTours.length > 0 && (reels ? <FeaturedReels featuredTours={featuredTours} /> : <FeaturedTours featuredTours={featuredTours} />)}
         <NewYearGift tours={tours} />
-        <section className="stories section-space" id="stories" aria-labelledby="stories-title" data-scroll-section>
-          <div className="shell">
-            <div className="section-rule" data-section-rule />
-            <div className="section-heading" data-reveal>
-              <div><p className="eyebrow"><span className="diamond" /> Stories from Mongolia</p><h2 id="stories-title">A land still<br />in motion.</h2></div>
-              <p>Follow the routes and traditions that have shaped life across Mongolia.</p>
-            </div>
-            <div className="story-layout">
-              <div className="story-visual">
-                <div className="story-frames" aria-hidden="true">
-                  {stories.map((story) => (
-                    <div className="story-frame" data-story-layer key={story.title}>
-                      <PhotoImage photo={story.photo} decorative />
-                      <div className="story-caption"><MapPin size={15} /> {story.place}</div>
-                    </div>
-                  ))}
-                  <div className="story-progress"><span data-story-progress /></div>
-                </div>
-                <nav className="story-index" aria-label="Story chapters">
-                  {stories.map((story, index) => (
-                    <a key={story.title} href={'#chapter-' + (index + 1)} aria-label={story.title} aria-current={chapter === index ? 'step' : undefined}>
-                      {String(index + 1).padStart(2, '0')}
-                    </a>
-                  ))}
-                </nav>
-              </div>
-              <div className="story-chapters">
-                {stories.map((story, index) => (
-                  <article className="story-chapter" data-chapter={story.title} id={'chapter-' + (index + 1)} key={story.title}>
-                    <PhotoImage className="story-inline-photo" photo={story.photo} />
-                    <div className="story-chapter-copy">
-                      <p className="eyebrow"><span className="diamond" /> {story.place}</p>
-                      <h3>{story.title}</h3>
-                      <p>{story.text}</p>
-                      {tours.some((tour) => tour.id === story.tour) && (
-                        <Link className="text-link" to={'/tours/' + story.tour}>See the journey <ArrowUpRight size={17} aria-hidden="true" /></Link>
-                      )}
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        {storyTours.length > 0 && <Stories storyTours={storyTours} chapter={chapter} />}
         <DestinationPicker />
         <section className="shell guide section-space" id="travel-guide" aria-labelledby="guide-title" data-scroll-section>
           <div className="section-rule" data-section-rule />

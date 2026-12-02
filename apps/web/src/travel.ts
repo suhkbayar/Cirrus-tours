@@ -63,14 +63,6 @@ export type ItineraryStop = TourDTO['itinerary'][number];
 /** Journey slugs suggested as gifts on the gift page and in the New Year section. */
 export const giftTours = ['steppe-and-ger-stay', 'khuvsgul-lake-escape', 'gobi-desert-odyssey'] as const;
 
-export const stories = [
-  { title: 'The singing dunes', place: 'Khongoryn Els · South Gobi', photo: photos.dunes, tour: 'gobi-desert-odyssey', text: 'Climb a ridge of sand before the heat arrives. The dunes of Khongoryn Els are called the Singing Dunes for the low sound the sand can make as it moves.' },
-  { title: 'A home that moves', place: 'The central steppe', photo: photos.ger, tour: 'steppe-and-ger-stay', text: 'Step over the threshold of a ger. Its round felt walls and wooden frame can come down and travel with a household as families move between seasonal pastures.' },
-  { title: 'Raised with eagles', place: 'Bayan-Ölgii · Western Mongolia', photo: photos.eagle, tour: 'altai-eagle-country', text: 'In the valleys of the Altai, Kazakh hunters pass on the skill of hunting with golden eagles. It begins with months of care and patient training.' },
-  { title: 'The sound of Naadam', place: 'The summer festival', photo: photos.naadam, tour: 'naadam-and-the-steppe', text: 'Hear the crowd at the wrestling arena, then follow the horse races onto the open steppe. Archery is the third of Naadam’s traditional sports.' },
-  { title: 'The road to Karakorum', place: 'Orkhon Valley · Central Mongolia', photo: photos.monastery, tour: 'naadam-and-the-steppe', text: 'Follow the Orkhon Valley to Karakorum, the old capital of Chinggis Khaan’s Mongol Empire. Nearby, the white stupas of Erdene Zuu mark a later chapter in the valley’s history.' },
-];
-
 export const questions = [
   { question: 'When is a good time to visit Mongolia?', answer: 'Summer is a good starting point for steppe stays and Lake Khövsgöl. July brings Naadam. Spring and autumn suit many Gobi journeys, and winter trips call for a flexible route and cold-weather preparation.' },
   { question: 'Can I build a private itinerary?', answer: 'Use the trip planner to put together a brief with your dates, group size and interests. You can start from one of the suggested routes or describe a trip of your own.' },
