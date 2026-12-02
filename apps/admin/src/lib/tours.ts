@@ -21,7 +21,8 @@ export type AdminTourListItem = {
 
 export type TourCreateInput = {
   nameEn: string;
-  region: RegionId;
+  /** Omitted by the New tour dialog; the server starts the tour in the first region. */
+  region?: RegionId;
   days: number;
 };
 

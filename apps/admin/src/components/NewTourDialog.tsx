@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { TOUR_REGIONS, type TourCreateInput } from '@/lib/tours';
+import type { TourCreateInput } from '@/lib/tours';
 
 type NewTourDialogProps = {
   open: boolean;
@@ -11,13 +11,11 @@ type NewTourDialogProps = {
 
 export default function NewTourDialog({ open, busy = false, error, onClose, onCreate }: NewTourDialogProps) {
   const [name, setName] = useState('');
-  const [region, setRegion] = useState<TourCreateInput['region']>('gobi');
   const [days, setDays] = useState('1');
 
   function close() {
     if (busy) return;
     setName('');
-    setRegion('gobi');
     setDays('1');
     onClose();
   }
@@ -36,7 +34,7 @@ export default function NewTourDialog({ open, busy = false, error, onClose, onCr
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    onCreate({ nameEn: name.trim(), region, days: Number(days) });
+    onCreate({ nameEn: name.trim(), days: Number(days) });
   }
 
   const field =
@@ -80,22 +78,6 @@ export default function NewTourDialog({ open, busy = false, error, onClose, onCr
               className={field}
               placeholder="Gobi Desert Odyssey"
             />
-          </label>
-
-          <label className="block text-sm font-medium" htmlFor="new-tour-region">
-            Region
-            <select
-              id="new-tour-region"
-              value={region}
-              onChange={(event) => setRegion(event.target.value as TourCreateInput['region'])}
-              className={field}
-            >
-              {TOUR_REGIONS.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.name}
-                </option>
-              ))}
-            </select>
           </label>
 
           <label className="block text-sm font-medium" htmlFor="new-tour-days">

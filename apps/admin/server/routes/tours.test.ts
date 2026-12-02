@@ -113,6 +113,13 @@ describe('admin tour routes (stubbed database)', () => {
     expect(createTour).toHaveBeenCalledWith({ nameEn: 'Gobi', region: 'gobi', days: 4 });
   });
 
+  it('starts a tour in the first region when the body has none', async () => {
+    vi.mocked(createTour).mockResolvedValue({ id } as never);
+    const response = await send('POST', '/api/admin/tours', { nameEn: 'Gobi', days: 4 });
+    expect(response.status).toBe(201);
+    expect(createTour).toHaveBeenCalledWith({ nameEn: 'Gobi', region: 'gobi', days: 4 });
+  });
+
   it('answers 422 with fields for an invalid create body', async () => {
     const response = await send('POST', '/api/admin/tours', { nameEn: '', region: 'mars', days: 0 });
     expect(response.status).toBe(422);

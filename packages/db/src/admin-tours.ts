@@ -201,7 +201,8 @@ export const tourListQuerySchema = z.object({ status: z.enum(statuses).optional(
 
 export const tourCreateSchema = z.object({
   nameEn: text(200).min(1, 'Required'),
-  region: z.enum(regionIds),
+  /** The New tour dialog no longer asks for it: new tours start in the first region and the editor's Basics sets it. */
+  region: z.enum(regionIds).default(regionIds[0]),
   days: z.number().int().min(1).max(60),
 });
 
