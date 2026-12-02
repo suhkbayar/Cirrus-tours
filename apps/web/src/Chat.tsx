@@ -1,10 +1,12 @@
+import type { TourDTO } from '@cirrus/db/types';
 import { IconBrandMessenger, IconBrandWhatsapp } from '@tabler/icons-react';
 import { ArrowUpRight, MessageCircle, SendHorizontal } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router';
+import { useCatalog } from './catalog';
 import { Page } from './TravelPages';
 import { useSiteSettings, type SiteContact } from './lib/site-settings';
-import { questions, regions, tours } from './travel';
+import { questions, regions } from './travel';
 
 /** `to` is a site path, or a full https URL for WhatsApp and Messenger (opened in a new tab). */
 type ChatLink = { label: string; to: string };
@@ -63,7 +65,7 @@ function readMessages(): Message[] {
 const has = (text: string, ...words: string[]) => words.some((word) => text.includes(word));
 
 /** Answers from the site's own tour data. There is no live agent behind the chat yet. */
-function reply(input: string, personLinks: ChatLink[]): Omit<Message, 'id' | 'from'> {
+function reply(input: string, tours: TourDTO[], personLinks: ChatLink[]): Omit<Message, 'id' | 'from'> {
   const text = input.toLowerCase();
   const tour = tours.find((entry) => text.includes(entry.name.toLowerCase()) || text.includes(entry.id.replace(/-/g, ' ')));
   if (tour) {
@@ -129,6 +131,7 @@ function ChannelLinks({ compact = false }: { compact?: boolean }) {
 }
 
 export function ChatPage() {
+  const { tours } = useCatalog();
   const [messages, setMessages] = useState(readMessages);
   const [draft, setDraft] = useState('');
   const [typing, setTyping] = useState(false);
@@ -154,7 +157,7 @@ export function ChatPage() {
     setDraft('');
     setTyping(true);
     timer.current = window.setTimeout(() => {
-      setMessages((current) => [...current, { id: Date.now(), from: 'guide', ...reply(value, personLinks) }]);
+      setMessages((current) => [...current, { id: Date.now(), from: 'guide', ...reply(value, tours, personLinks) }]);
       setTyping(false);
     }, 650);
   }

@@ -3,14 +3,16 @@
   "private": true,
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "e2e"
   ],
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
     "check-types": "turbo run check-types",
     "lint": "turbo run lint",
-    "test": "turbo run test"
+    "test": "turbo run test",
+    "e2e": "yarn workspace @cirrus/e2e playwright test"
   },
   "packageManager": "yarn@1.22.22",
   "engines": {

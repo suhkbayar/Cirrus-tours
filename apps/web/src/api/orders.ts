@@ -1,14 +1,22 @@
 import type { OrderConfirmation, OrderRequest } from '@cirrus/db/types';
+import { ApiError, apiFetch } from './client';
 
 export type { DeliveryMethod, OrderConfirmation, OrderRequest, PaymentMethod } from '@cirrus/db/types';
 
 /**
- * Front-end stub: waits briefly and returns a made-up order number.
- * TODO(back-end): POST `request` to the orders endpoint and return its response; throw on a non-2xx status
- * with a message the customer can read. For card and QPay, the response will also need a payment URL or QR code.
+ * POST /api/orders. Resolves with the confirmation on a 201.
+ * Otherwise throws an `ApiError` with `status`, `code`, `message` and `fields`. The codes the checkout handles:
+ * `VALIDATION_FAILED` (422), `ITEM_UNAVAILABLE` (422), `PRICE_CHANGED` (409), `NETWORK_ERROR` (status 0)
+ * and anything else, which counts as a failure to retry.
  */
 export async function placeOrder(request: OrderRequest): Promise<OrderConfirmation> {
-  await new Promise((resolve) => setTimeout(resolve, 900));
-  if (request.items.length === 0) throw new Error('Your cart is empty.');
-  return { orderId: 'CT-' + Date.now().toString(36).toUpperCase(), status: 'pending_payment' };
+  const confirmation = await apiFetch<Partial<OrderConfirmation> | null>('/api/orders', {
+    method: 'POST',
+    body: request,
+    expectStatus: 201,
+  });
+  if (!confirmation || typeof confirmation.orderId !== 'string' || !confirmation.orderId || confirmation.status !== 'pending_payment') {
+    throw new ApiError(201, 'INVALID_RESPONSE', 'The server sent an unreadable answer.');
+  }
+  return { orderId: confirmation.orderId, status: confirmation.status };
 }

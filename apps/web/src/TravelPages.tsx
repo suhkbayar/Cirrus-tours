@@ -3,10 +3,14 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { TourFilters } from './Home';
 import ItineraryGallery from './ItineraryGallery';
+import { useCatalog } from './catalog';
+import ReviewsSection from './components/reviews/ReviewsSection';
+import { formatPrice } from './gear';
+import { departureAvailability, formatDepartureDate } from './lib/departures';
 import { Footer, Header, PhotoImage, TourCard } from './Site';
 import { useItineraryMotion, useItineraryPhotoMotion } from './motion';
 import { useTourHeroMotion } from './tour-transition';
-import { giftTours, lengths, photos, readFilters, regions, tours, type ItineraryStop } from './travel';
+import { giftTours, lengths, photos, readFilters, regions, type ItineraryStop } from './travel';
 
 export function Page({ title, children }: { title: string; children: ReactNode }) {
   useEffect(() => {
@@ -26,6 +30,7 @@ export function Page({ title, children }: { title: string; children: ReactNode }
 }
 
 export function ToursPage() {
+  const { tours } = useCatalog();
   const [filters, setFilters] = useSearchParams();
   const region = filters.get('region');
   const season = filters.get('season');
@@ -107,6 +112,7 @@ function ItineraryPhoto({ stops, active, mobile = false, onOpen }: {
 }
 
 export function TourDetailPage() {
+  const { tours } = useCatalog();
   const { tourId } = useParams();
   const tour = tours.find((entry) => entry.id === tourId);
   const [activeStop, setActiveStop] = useState(0);
@@ -154,6 +160,31 @@ export function TourDetailPage() {
               ))}
             </ol>
           </div>
+          <section className="planner-summary" aria-labelledby="departures-title" style={{ marginTop: 'clamp(32px, 5vw, 64px)' }}>
+            <h2 id="departures-title">Departures</h2>
+            {tour.departures.length > 0 ? (
+              <dl>
+                {tour.departures.map((departure) => (
+                  <div key={departure.id}>
+                    <dt><CalendarDays size={17} aria-hidden="true" /> {formatDepartureDate(departure.startDate)}</dt>
+                    <dd style={{ display: 'grid', gap: 6 }}>
+                      <span>{formatPrice(departure.priceCents)} per person · {departureAvailability(departure.seatsLeft)}</span>
+                      {departure.seatsLeft > 0 && (
+                        <Link className="text-link" to={`/plan?tour=${encodeURIComponent(tour.id)}&departure=${encodeURIComponent(departure.id)}`}>
+                          Request this departure <ArrowUpRight size={16} aria-hidden="true" />
+                        </Link>
+                      )}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <>
+                <p>Private dates on request</p>
+                <Link className="text-link" to={planUrl}>Request private dates <ArrowUpRight size={16} aria-hidden="true" /></Link>
+              </>
+            )}
+          </section>
         </div>
         <div className="tour-sidebar">
           <ItineraryPhoto key={tour.id} stops={tour.itinerary} active={activeStop} onOpen={openGallery} />
@@ -167,6 +198,7 @@ export function TourDetailPage() {
           </aside>
         </div>
       </section>
+      <ReviewsSection tourSlug={tour.id} tourName={tour.name} rating={tour.rating} />
       {gallery?.tourId === tour.id && (
         <ItineraryGallery stops={tour.itinerary} start={gallery.index} opener={gallery.opener} onClose={() => setGallery(null)} />
       )}
@@ -175,6 +207,8 @@ export function TourDetailPage() {
 }
 
 export function GiftPage() {
+  const { tours } = useCatalog();
+  const gifts = giftTours.flatMap((id) => tours.find((tour) => tour.id === id) ?? []);
   return (
     <Page title="Gift a journey">
       <section className="detail-hero">
@@ -188,7 +222,7 @@ export function GiftPage() {
       <section className="shell gift-selection">
         <h2>Choose a journey to give.</h2>
         <div className="catalog-grid">
-          {giftTours.map((tour) => (
+          {gifts.map((tour) => (
             <article className="gift-option" key={tour.id}>
               <PhotoImage photo={tour.photo} decorative />
               <div><p className="eyebrow">{tour.days} suggested days</p><h3>{tour.name}</h3>

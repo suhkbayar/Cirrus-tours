@@ -96,6 +96,11 @@ describe('seatsLeft', () => {
 });
 
 describe('toTourDTO', () => {
+  it('has a null rating by default and carries a given rating', () => {
+    expect(toTourDTO(tourRow()).rating).toBeNull();
+    expect(toTourDTO(tourRow(), { average: 4.3, count: 4 }).rating).toEqual({ average: 4.3, count: 4 });
+  });
+
   it('uses the English columns and the slug as id', () => {
     const dto = toTourDTO(tourRow());
     expect(dto).toMatchObject({

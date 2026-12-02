@@ -29,6 +29,27 @@
       "when": 1795879849648,
       "tag": "0003_T07_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796132291408,
+      "tag": "0004_T30_bookings",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796134030586,
+      "tag": "0005_T50_reviews",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796197735755,
+      "tag": "0006_T70_rate_limits",
+      "breakpoints": true
     }
   ]
 }

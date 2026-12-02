@@ -1,6 +1,6 @@
 import { X } from 'lucide-react';
 import { useId, useLayoutEffect, useRef } from 'react';
-import { formatPrice, gearPhoto, type GearItem } from '../gear';
+import { formatPrice, type GearItem } from '../gear';
 import { GearQuantity } from './GearQuantity';
 
 type GearPreviewProps = {
@@ -48,7 +48,7 @@ export function GearPreview({ item, opener, quantity, autoFocus, onQuantityChang
         <X size={21} aria-hidden="true" />
       </button>
       <div className="gear-preview-panel">
-        <img className="gear-photo" src={gearPhoto(item.id)} alt={item.name} width={480} height={480} decoding="async" />
+        <img className="gear-photo" src={item.photoUrl} alt={item.name} width={480} height={480} decoding="async" />
         <div className="gear-preview-copy">
           {item.merch && <span className="gear-badge">Cirrus merch</span>}
           <h2 id={titleId}>{item.name}</h2>

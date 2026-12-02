@@ -18,6 +18,35 @@ export type OrderConfirmation = {
   status: 'pending_payment';
 };
 
+/** Trip-planner request. Gear carries ids and quantities only: names and prices come from the database. */
+export type BookingRequest = {
+  direction: 'inbound' | 'outbound';
+  /** Inbound only: a published tour. */
+  tourSlug?: string;
+  /** Inbound only: an upcoming departure of `tourSlug`. */
+  departureId?: string;
+  /** Outbound only. */
+  destination?: string;
+  /** ISO dates, YYYY-MM-DD. */
+  dateFrom?: string;
+  dateTo?: string;
+  datesFlexible: boolean;
+  adults: number;
+  children: number;
+  interests: string[];
+  notes: string;
+  gift: boolean;
+  contact: { name: string; email: string; phone?: string };
+  preferredChannel: 'email' | 'whatsapp' | 'phone';
+  gear: { id: string; quantity: number }[];
+};
+
+export type BookingConfirmation = {
+  /** The booking code, "BK-…". */
+  reference: string;
+  status: 'new';
+};
+
 // ---- Catalog (tours, gear): constants and English DTOs ----
 
 /** Tour regions, in the order the site lists them. Same ids as the `tour_region` enum. */
@@ -97,6 +126,12 @@ export type DepartureDTO = {
   note: string | null;
 };
 
+/** Average of the approved reviews of a tour, to 1 decimal (half up), and how many there are. */
+export type TourRatingDTO = {
+  average: number;
+  count: number;
+};
+
 /** Replaces the web's `Tour`. Only `photo` differs in shape: `{ url, alt }` instead of `{ file, alt }`. */
 export type TourDTO = {
   /** The tour slug, used in URLs. */
@@ -119,6 +154,51 @@ export type TourDTO = {
   inclusions: InclusionDTO[];
   /** Upcoming departures only, soonest first. */
   departures: DepartureDTO[];
+  /** Approved reviews only; null when the tour has none. */
+  rating: TourRatingDTO | null;
+};
+
+// ---- Reviews ----
+
+/** `POST /api/reviews` body, after validation. Optional fields are omitted, never empty strings. */
+export type ReviewRequest = {
+  /** A published tour. Omit for a review of the company in general. */
+  tourSlug?: string;
+  name: string;
+  /** ISO 3166-1 alpha-2, upper case. */
+  countryCode?: string;
+  /** Whole number, 1 to 5. */
+  rating: number;
+  text: string;
+  /** "YYYY-MM", not after the current month in Asia/Ulaanbaatar. */
+  tripMonth?: string;
+  /** Private. Never returned. */
+  email?: string;
+};
+
+/** An approved review as the public site sees it. Never carries `email`, `status` or moderation fields. */
+export type PublicReviewDTO = {
+  id: string;
+  /** Null for a general review, or when the tour is not published. */
+  tourSlug: string | null;
+  tourName: string | null;
+  name: string;
+  countryCode: string | null;
+  rating: number;
+  text: string;
+  tripMonth: string | null;
+  /** ISO timestamp. */
+  createdAt: string;
+};
+
+export type ReviewListDTO = {
+  reviews: PublicReviewDTO[];
+  /** Opaque cursor for the next page, null on the last page. */
+  nextCursor: string | null;
+};
+
+export type ReviewConfirmation = {
+  status: 'pending';
 };
 
 /** Replaces the web's `GearItem`. Optional fields are omitted, not null, when the database has no value. */

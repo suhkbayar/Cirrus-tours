@@ -1,6 +1,12 @@
 export * from './schema/index.js';
 export { getDb, type Database } from './client.js';
 export * from './orders.js';
+export * from './bookings.js';
 export * from './catalog.js';
+export * from './reviews.js';
 export * from './settings.js';
+export * from './admin-tours.js';
+export * from './admin-gear.js';
+export * from './rate-limits.js';
 export { pingDb } from './health.js';
+export * from './dashboard.js';

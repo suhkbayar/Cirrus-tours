@@ -1,16 +1,21 @@
 import { INTERESTS } from '@cirrus/db/types';
-import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Check, ChevronDown, Clipboard, Download, Heart, MapPin, MessageCircle, Minus, Plane, Plus, ShoppingBag, Timer, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Check, ChevronDown, Clipboard, Download, Heart, LoaderCircle, MapPin, MessageCircle, Minus, Plane, Plus, ShoppingBag, Timer, Users, X } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { DayPicker, type DateRange } from 'react-day-picker';
 import 'react-day-picker/style.css';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { GearGrid } from './components/GearGrid';
+import { useCatalog } from './catalog';
+import { createBooking, type BookingConfirmation, type BookingRequest } from './api/bookings';
+import { ApiError } from './api/client';
 import { formatPrice, recommendGear, seasonOf, type SeasonId } from './gear';
 import { setGearQuantity, summarizeCart, useGearCart } from './gear-cart';
+import { departureDateRange, formatDepartureDate } from './lib/departures';
+import { buildPlannerBooking } from './lib/planner-booking';
 import { useSiteSettings } from './lib/site-settings';
 import { PhotoImage } from './Site';
 import { Page } from './TravelPages';
-import { photos, regions, tours } from './travel';
+import { photos, regions } from './travel';
 
 const interestOptions = INTERESTS;
 const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -45,9 +50,9 @@ function useFitsTwoMonths() {
   return [fits, ref] as const;
 }
 
-function Stepper({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (value: number) => void }) {
+function Stepper({ id, label, value, min, max, onChange }: { id?: string; label: string; value: number; min: number; max: number; onChange: (value: number) => void }) {
   return (
-    <div className="stepper" role="group" aria-label={label}>
+    <div className="stepper" id={id} role="group" aria-label={label}>
       <span className="stepper-label">{label}</span>
       <div className="stepper-controls">
         <button type="button" aria-label={'Fewer ' + label.toLowerCase()} disabled={value <= min} onClick={() => onChange(value - 1)}><Minus size={18} aria-hidden="true" /></button>
@@ -64,6 +69,42 @@ const steps = [
   { id: 'brief', label: 'Trip brief' },
 ] as const;
 type StepId = (typeof steps)[number]['id'];
+type PreferredChannel = BookingRequest['preferredChannel'];
+type BookingFieldErrors = Record<string, string>;
+
+const channelOptions: { id: PreferredChannel; label: string }[] = [
+  { id: 'email', label: 'Email' },
+  { id: 'whatsapp', label: 'WhatsApp' },
+  { id: 'phone', label: 'Phone' },
+];
+
+const channelLabel = (channel: PreferredChannel) => channel === 'email' ? 'email' : channel === 'whatsapp' ? 'WhatsApp' : 'phone';
+
+/** Server paths in the order a keyboard user meets them in the planner. */
+const bookingFieldOrder = [
+  'direction', 'tourSlug', 'destination', 'departureId', 'dateFrom', 'dateTo', 'adults', 'children', 'interests', 'notes',
+  'gear', 'contact.name', 'contact.email', 'contact.phone', 'preferredChannel',
+];
+
+function baseBookingPath(path: string) {
+  if (path.startsWith('interests.')) return 'interests';
+  if (path.startsWith('gear.')) return 'gear';
+  return path;
+}
+
+function firstInvalidBookingPath(fields: BookingFieldErrors) {
+  return Object.keys(fields).sort((a, b) => {
+    const aIndex = bookingFieldOrder.indexOf(baseBookingPath(a));
+    const bIndex = bookingFieldOrder.indexOf(baseBookingPath(b));
+    return (aIndex < 0 ? bookingFieldOrder.length : aIndex) - (bIndex < 0 ? bookingFieldOrder.length : bIndex);
+  })[0];
+}
+
+function stepForBookingPath(path: string): StepId {
+  if (path.startsWith('contact.') || path === 'preferredChannel') return 'brief';
+  if (path.startsWith('gear')) return 'gear';
+  return 'details';
+}
 
 function Progress({ step }: { step: StepId }) {
   const current = steps.findIndex((entry) => entry.id === step);
@@ -84,10 +125,16 @@ export function PlannerPage() {
 }
 
 function Planner({ query }: { query: URLSearchParams }) {
+  const { tours, gear } = useCatalog();
+  const initialTour = tours.find((tour) => tour.id === query.get('tour'));
+  const initialDeparture = initialTour?.departures.find((departure) => departure.id === query.get('departure'));
   const [direction, setDirection] = useState<'inbound' | 'outbound'>(query.get('direction') === 'outbound' ? 'outbound' : 'inbound');
-  const [tourId, setTourId] = useState(() => tours.find((tour) => tour.id === query.get('tour'))?.id ?? '');
+  const [tourId, setTourId] = useState(() => initialTour?.id ?? '');
   const [destination, setDestination] = useState('');
-  const [range, setRange] = useState<DateRange | undefined>();
+  const [range, setRange] = useState<DateRange | undefined>(() => initialDeparture && initialTour
+    ? departureDateRange(initialDeparture.startDate, initialTour.days)
+    : undefined);
+  const [departureId, setDepartureId] = useState(() => initialDeparture?.id ?? '');
   const [flexible, setFlexible] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [adults, setAdults] = useState(2);
@@ -99,6 +146,14 @@ function Planner({ query }: { query: URLSearchParams }) {
   /** Set once the details form is valid, so a reload on a later step falls back to the form. */
   const [detailsDone, setDetailsDone] = useState(false);
   const [status, setStatus] = useState('');
+  const [contactName, setContactName] = useState('');
+  const [contactEmail, setContactEmail] = useState('');
+  const [contactPhone, setContactPhone] = useState('');
+  const [preferredChannel, setPreferredChannel] = useState<PreferredChannel>('email');
+  const [bookingErrors, setBookingErrors] = useState<BookingFieldErrors>({});
+  const [submitting, setSubmitting] = useState(false);
+  const [confirmation, setConfirmation] = useState<BookingConfirmation>();
+  const [pendingFocusPath, setPendingFocusPath] = useState('');
   const location = useLocation();
   const navigate = useNavigate();
   const requestedStep: StepId = (location.state as { step?: StepId } | null)?.step ?? 'details';
@@ -108,6 +163,7 @@ function Planner({ query }: { query: URLSearchParams }) {
   const gift = query.get('gift') === 'yes';
   const { inquiryEmail: email } = useSiteSettings();
   const tour = direction === 'inbound' ? tours.find((entry) => entry.id === tourId) : undefined;
+  const departure = tour?.departures.find((entry) => entry.id === departureId);
   const region = regions.find((entry) => entry.id === tour?.region);
   const heroPhoto = tour?.photo ?? photos.sunset;
   const today = startOfToday();
@@ -115,10 +171,13 @@ function Planner({ query }: { query: URLSearchParams }) {
   const journeyName = direction === 'outbound' ? destination.trim() || null : tour?.name ?? 'Custom itinerary';
   const datesText = range?.from ? describeDates(range) + (flexible ? ' · flexible' : '') : flexible ? 'Flexible' : null;
   const tripSeasons: SeasonId[] = range?.from ? [seasonOf(range.from)] : tour?.seasons ?? [];
-  const suggestions = recommendGear({ region: tour?.region, seasons: tripSeasons, interests });
-  const { items: cartItems, count: cartCount, totalCents: cartTotalCents } = summarizeCart(cart);
+  const suggestions = recommendGear(gear, { region: tour?.region, seasons: tripSeasons, interests });
+  const { items: cartItems, count: cartCount, totalCents: cartTotalCents } = summarizeCart(cart, gear);
   const gearText = cartItems.map(({ item, quantity }) => `${quantity} × ${item.name}`).join(', ');
+  const serverDateError = bookingErrors.departureId ?? bookingErrors.dateFrom ?? bookingErrors.dateTo;
+  const serverGearError = Object.entries(bookingErrors).find(([path]) => path === 'gear' || path.startsWith('gear.'))?.[1];
   const panel = useRef<HTMLElement>(null);
+  const doneHeading = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
 
   // Each step replaces the panel in place, so bring its top into view and move focus to its heading.
@@ -131,15 +190,66 @@ function Planner({ query }: { query: URLSearchParams }) {
     panel.current?.querySelector('h2')?.focus({ preventScroll: true });
   }, [step]);
 
+  useEffect(() => {
+    if (!pendingFocusPath) return;
+    if (stepForBookingPath(pendingFocusPath) !== step) return;
+
+    const field = baseBookingPath(pendingFocusPath);
+    const idByField: Record<string, string> = {
+      direction: 'planner-direction-inbound',
+      tourSlug: 'planner-tour',
+      destination: 'planner-destination',
+      departureId: 'planner-dates',
+      dateFrom: 'planner-dates',
+      dateTo: 'planner-dates',
+      adults: 'planner-adults',
+      children: 'planner-children',
+      interests: 'planner-interests',
+      notes: 'planner-notes',
+      'contact.name': 'planner-contact-name',
+      'contact.email': 'planner-contact-email',
+      'contact.phone': 'planner-contact-phone',
+      preferredChannel: 'planner-channel-email',
+    };
+    const container = idByField[field] ? document.getElementById(idByField[field]) : null;
+    let target: HTMLElement | null = container;
+
+    if (container && !container.matches('button, input, select, textarea')) {
+      target = container.querySelector('input, select, textarea, button:not(:disabled)');
+    }
+    if (field === 'gear') {
+      const index = Number(/^gear\.(\d+)/.exec(pendingFocusPath)?.[1]);
+      const line = Number.isInteger(index) ? cartItems[index] : undefined;
+      const buttons = panel.current?.querySelectorAll<HTMLButtonElement>('.gear-grid button') ?? [];
+      target = line
+        ? Array.from(buttons).find((button) => button.getAttribute('aria-label')?.includes(line.item.name)) ?? null
+        : null;
+    }
+
+    (target ?? panel.current?.querySelector<HTMLElement>('h2'))?.focus({ preventScroll: true });
+    setPendingFocusPath('');
+  }, [cartItems, pendingFocusPath, step]);
+
+  useEffect(() => {
+    if (!confirmation) return;
+    panel.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    doneHeading.current?.focus({ preventScroll: true });
+  }, [confirmation]);
+
   /** Steps are history entries on the same URL, so the browser's Back button walks back through them. */
   function goTo(next: StepId) {
     setStatus(next === 'brief' ? 'Your trip brief is ready.' : '');
+    if (next === 'brief') setBookingErrors({});
     navigate(location.pathname + location.search, { state: { step: next } });
   }
 
   function selectRange(next: DateRange | undefined) {
     setRange(next);
+    setDepartureId('');
     setDateError(false);
+    clearBookingError('departureId');
+    clearBookingError('dateFrom');
+    clearBookingError('dateTo');
    
     // Close once a full range is picked; a first tap only sets the start date.
     if (next?.from && next.to && next.to.getTime() !== next.from.getTime()) setCalendarOpen(false);
@@ -191,11 +301,69 @@ function Planner({ query }: { query: URLSearchParams }) {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  function clearBookingError(path: string) {
+    if (!bookingErrors[path]) return;
+    setBookingErrors((current) => Object.fromEntries(Object.entries(current).filter(([field]) => field !== path)));
+  }
+
+  async function submitBooking(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submitting || confirmation) return;
+
+    // `website` is the hidden honeypot field; it is empty for a person. The shared request type has no such key.
+    const website = String(new FormData(event.currentTarget).get('website') ?? '');
+
+    setSubmitting(true);
+    setBookingErrors({});
+    setStatus('Sending your request…');
+
+    try {
+      const booking: BookingRequest & { website?: string } = {
+        ...buildPlannerBooking({
+          direction,
+          tourSlug: tourId,
+          departureId,
+          destination,
+          dateFrom: range?.from,
+          dateTo: range?.to,
+          datesFlexible: flexible,
+          adults,
+          children,
+          interests,
+          notes,
+          gift,
+          contact: { name: contactName, email: contactEmail, phone: contactPhone },
+          preferredChannel,
+          gear: cartItems.map(({ item, quantity }) => ({ id: item.id, quantity })),
+        }),
+        website,
+      };
+      const result = await createBooking(booking);
+      setSubmitting(false);
+      setConfirmation(result);
+      setStatus(`Request ${result.reference} sent. We'll reply by ${channelLabel(preferredChannel)} soon.`);
+    } catch (error) {
+      setSubmitting(false);
+      if (error instanceof ApiError && error.status === 422 && (error.code === 'VALIDATION_FAILED' || error.code === 'BOOKING_INVALID')) {
+        setBookingErrors(error.fields);
+        setStatus('Please check the highlighted details and try again.');
+        const firstPath = firstInvalidBookingPath(error.fields);
+        if (firstPath) {
+          setPendingFocusPath(firstPath);
+          const invalidStep = stepForBookingPath(firstPath);
+          if (invalidStep !== step) navigate(location.pathname + location.search, { state: { step: invalidStep } });
+        }
+        return;
+      }
+      setStatus("We couldn't send your request. Please check your connection and try again.");
+    }
+  }
+
   return (
     <Page title={gift ? 'Plan a gift journey' : 'Plan a trip'}>
       <section className="detail-hero planner-hero">
         {/* Keyed so a newly chosen journey's photo fades in. */}
-        <PhotoImage key={heroPhoto.file} photo={heroPhoto} eager />
+        <PhotoImage key={heroPhoto.url} photo={heroPhoto} eager />
         <div className="shell detail-hero-copy planner-hero-copy">
           <div>
             <p className="eyebrow"><span className="diamond" /> {gift ? 'Gift a journey' : 'Trip planner'}</p>
@@ -237,22 +405,41 @@ function Planner({ query }: { query: URLSearchParams }) {
             <legend>Where are you going?</legend>
             <div className="segmented">
               {([['inbound', 'Explore Mongolia'], ['outbound', 'Travel from Mongolia']] as const).map(([value, label]) => (
-                <button key={value} type="button" aria-pressed={direction === value} onClick={() => { setDirection(value); }}>{label}</button>
+                <button id={`planner-direction-${value}`} key={value} type="button" aria-pressed={direction === value} onClick={() => { setDirection(value); clearBookingError('direction'); if (value === 'outbound') setDepartureId(''); }}>{label}</button>
               ))}
             </div>
             {direction === 'outbound' ? (
               <label>Destination
-                <input type="text" value={destination} onChange={(event) => { setDestination(event.target.value); }} placeholder="Country or city" required maxLength={100} autoComplete="off" />
+                <input
+                  id="planner-destination"
+                  type="text"
+                  value={destination}
+                  onChange={(event) => { setDestination(event.target.value); clearBookingError('destination'); }}
+                  placeholder="Country or city"
+                  required
+                  maxLength={200}
+                  autoComplete="off"
+                  aria-invalid={bookingErrors.destination ? true : undefined}
+                  aria-describedby={bookingErrors.destination ? 'planner-destination-error' : undefined}
+                />
+                {bookingErrors.destination && <span id="planner-destination-error" className="field-error">{bookingErrors.destination}</span>}
               </label>
             ) : (
               <label>Itinerary
                 <span className="select-wrap">
-                  <select value={tourId} onChange={(event) => { setTourId(event.target.value); }}>
+                  <select
+                    id="planner-tour"
+                    value={tourId}
+                    onChange={(event) => { setTourId(event.target.value); setDepartureId(''); clearBookingError('tourSlug'); clearBookingError('departureId'); }}
+                    aria-invalid={bookingErrors.tourSlug ? true : undefined}
+                    aria-describedby={bookingErrors.tourSlug ? 'planner-tour-error' : undefined}
+                  >
                     <option value="">Build a custom itinerary</option>
                     {tours.map((entry) => <option key={entry.id} value={entry.id}>{entry.name} · {entry.days} days</option>)}
                   </select>
                   <ChevronDown size={18} aria-hidden="true" />
                 </span>
+                {bookingErrors.tourSlug && <span id="planner-tour-error" className="field-error">{bookingErrors.tourSlug}</span>}
               </label>
             )}
           </fieldset>
@@ -260,18 +447,34 @@ function Planner({ query }: { query: URLSearchParams }) {
           <fieldset className="planner-field">
             <legend>When?</legend>
             <button
+              id="planner-dates"
               type="button"
-              className={'date-trigger' + (dateError ? ' date-trigger--error' : '')}
+              className={'date-trigger' + (dateError || serverDateError ? ' date-trigger--error' : '')}
               aria-expanded={calendarOpen}
               aria-controls={calendarId}
-              aria-describedby={dateError ? calendarId + '-error' : undefined}
+              aria-invalid={serverDateError ? true : undefined}
+              aria-describedby={dateError || serverDateError ? calendarId + '-error' : undefined}
               onClick={() => setCalendarOpen(!calendarOpen)}
             >
               <CalendarDays size={19} aria-hidden="true" />
               <span>{range?.from ? describeDates(range) : 'Choose your travel dates'}</span>
               <ChevronDown size={18} aria-hidden="true" className="date-trigger-chevron" />
             </button>
-            {dateError && <p className="field-error" id={calendarId + '-error'}>Pick your dates, or tick “My dates are flexible”.</p>}
+            {(dateError || serverDateError) && <p className="field-error" id={calendarId + '-error'}>{serverDateError ?? 'Pick your dates, or tick “My dates are flexible”.'}</p>}
+            {departure && (
+              <div className="chip-list">
+                <button
+                  type="button"
+                  className="chip"
+                  aria-label={`Remove departure on ${formatDepartureDate(departure.startDate)}`}
+                  onClick={() => { setDepartureId(''); clearBookingError('departureId'); }}
+                >
+                  <CalendarDays size={16} aria-hidden="true" />
+                  {formatDepartureDate(departure.startDate)} · {formatPrice(departure.priceCents)} per person
+                  <X size={15} aria-hidden="true" />
+                </button>
+              </div>
+            )}
             {calendarOpen && (
               <div ref={datePanel} className="date-panel" id={calendarId}>
                 <DayPicker
@@ -296,7 +499,7 @@ function Planner({ query }: { query: URLSearchParams }) {
               </div>
             )}
             <label className="check">
-              <input type="checkbox" checked={flexible} onChange={(event) => { setFlexible(event.target.checked); setDateError(false); }} />
+              <input type="checkbox" checked={flexible} onChange={(event) => { setFlexible(event.target.checked); setDateError(false); clearBookingError('dateFrom'); clearBookingError('dateTo'); }} />
               <span className="check-box" aria-hidden="true"><Check size={14} /></span>
               My dates are flexible
             </label>
@@ -305,22 +508,33 @@ function Planner({ query }: { query: URLSearchParams }) {
           <fieldset className="planner-field">
             <legend>Who’s travelling?</legend>
             <div className="stepper-row">
-              <Stepper label="Adults" value={adults} min={1} max={50} onChange={(value) => { setAdults(value); }} />
-              <Stepper label="Children" value={children} min={0} max={20} onChange={(value) => { setChildren(value); }} />
+              <Stepper id="planner-adults" label="Adults" value={adults} min={1} max={50} onChange={(value) => { setAdults(value); }} />
+              <Stepper id="planner-children" label="Children" value={children} min={0} max={50} onChange={(value) => { setChildren(value); }} />
             </div>
           </fieldset>
 
           <fieldset className="planner-field">
             <legend>What would you love to do? <span className="optional">Optional</span></legend>
-            <div className="chip-list">
+            <div className="chip-list" id="planner-interests" aria-invalid={bookingErrors.interests ? true : undefined}>
               {interestOptions.map((interest) => (
                 <button key={interest} type="button" className="chip" aria-pressed={interests.includes(interest)} onClick={() => toggleInterest(interest)}>
                   {interests.includes(interest) && <Check size={15} aria-hidden="true" />} {interest}
                 </button>
               ))}
             </div>
+            {bookingErrors.interests && <p className="field-error">{bookingErrors.interests}</p>}
             <label className="visually-hidden" htmlFor="planner-notes">Anything else</label>
-            <textarea id="planner-notes" value={notes} onChange={(event) => { setNotes(event.target.value); }} placeholder="Anything else we should know? (optional)" rows={3} maxLength={2000} />
+            <textarea
+              id="planner-notes"
+              value={notes}
+              onChange={(event) => { setNotes(event.target.value); clearBookingError('notes'); }}
+              placeholder="Anything else we should know? (optional)"
+              rows={3}
+              maxLength={2000}
+              aria-invalid={bookingErrors.notes ? true : undefined}
+              aria-describedby={bookingErrors.notes ? 'planner-notes-error' : undefined}
+            />
+            {bookingErrors.notes && <p id="planner-notes-error" className="field-error">{bookingErrors.notes}</p>}
           </fieldset>
 
           <button className="button button--blue planner-submit" type="submit">Next step <ArrowRight size={18} aria-hidden="true" /></button>
@@ -340,6 +554,7 @@ function Planner({ query }: { query: URLSearchParams }) {
               </p>
             </header>
             <GearGrid items={suggestions} cart={cart} onQuantityChange={setGearQuantity} />
+            {serverGearError && <p className="field-error" role="alert">{serverGearError}</p>}
             <footer className="gear-footer">
               <p className="gear-total" aria-live="polite">
                 {cartCount > 0
@@ -389,22 +604,125 @@ function Planner({ query }: { query: URLSearchParams }) {
           )}
         </aside>
         {step === 'brief' && (
-          <section ref={panel} className="brief-panel planner-panel" aria-labelledby="brief-heading">
+          <form
+            ref={(element) => { panel.current = element; }}
+            className="brief-panel planner-panel planner-form"
+            aria-labelledby="brief-heading"
+            aria-busy={submitting}
+            onSubmit={submitBooking}
+          >
             <Progress step={step} />
             <div>
-              <h2 id="brief-heading" tabIndex={-1}>Your trip brief</h2>
-              <p role="status">{status}</p>
+              <h2 id="brief-heading" tabIndex={-1} ref={doneHeading}>{confirmation ? 'Request sent' : 'Your trip brief'}</h2>
+              <p role="status" aria-live="polite">{status}</p>
             </div>
+
+            {!confirmation && (
+              <fieldset className="planner-field" disabled={submitting}>
+                <legend>{gift ? 'Your details (the gift giver)' : 'Your details'}</legend>
+                <label htmlFor="planner-contact-name">Name
+                  <input
+                    id="planner-contact-name"
+                    name="name"
+                    autoComplete="name"
+                    required
+                    maxLength={120}
+                    value={contactName}
+                    aria-invalid={bookingErrors['contact.name'] ? true : undefined}
+                    aria-describedby={bookingErrors['contact.name'] ? 'planner-contact-name-error' : undefined}
+                    onChange={(event) => { setContactName(event.target.value); clearBookingError('contact.name'); }}
+                  />
+                </label>
+                {bookingErrors['contact.name'] && <p id="planner-contact-name-error" className="field-error">{bookingErrors['contact.name']}</p>}
+
+                <label htmlFor="planner-contact-email">Email
+                  <input
+                    id="planner-contact-email"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    maxLength={254}
+                    value={contactEmail}
+                    aria-invalid={bookingErrors['contact.email'] ? true : undefined}
+                    aria-describedby={bookingErrors['contact.email'] ? 'planner-contact-email-error' : undefined}
+                    onChange={(event) => { setContactEmail(event.target.value); clearBookingError('contact.email'); }}
+                  />
+                </label>
+                {bookingErrors['contact.email'] && <p id="planner-contact-email-error" className="field-error">{bookingErrors['contact.email']}</p>}
+
+                <label htmlFor="planner-contact-phone">Phone / WhatsApp <span className="optional">{preferredChannel === 'email' ? 'Optional' : 'Required'}</span>
+                  <input
+                    id="planner-contact-phone"
+                    name="phone"
+                    type="tel"
+                    autoComplete="tel"
+                    required={preferredChannel !== 'email'}
+                    minLength={5}
+                    maxLength={40}
+                    pattern="[0-9 +()\-]+"
+                    value={contactPhone}
+                    aria-invalid={bookingErrors['contact.phone'] ? true : undefined}
+                    aria-describedby={bookingErrors['contact.phone'] ? 'planner-contact-phone-error' : undefined}
+                    onChange={(event) => { setContactPhone(event.target.value); clearBookingError('contact.phone'); }}
+                  />
+                </label>
+                {bookingErrors['contact.phone'] && <p id="planner-contact-phone-error" className="field-error">{bookingErrors['contact.phone']}</p>}
+
+                <fieldset className="planner-field">
+                  <legend>Preferred contact</legend>
+                  <div className="segmented" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+                    {channelOptions.map((option) => (
+                      <button
+                        id={`planner-channel-${option.id}`}
+                        key={option.id}
+                        type="button"
+                        aria-pressed={preferredChannel === option.id}
+                        onClick={() => { setPreferredChannel(option.id); clearBookingError('preferredChannel'); }}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+              </fieldset>
+            )}
+
+            {/* Honeypot: hidden from people and from the tab order, but a bot that fills every input will fill it. */}
+            {!confirmation && (
+              <div className="visually-hidden" aria-hidden="true">
+                <input name="website" type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
+              </div>
+            )}
+
             <textarea aria-label="Travel brief" value={draft} readOnly rows={9} />
-            <div className="brief-actions">
-              <button type="button" className="button button--blue" onClick={downloadDraft}><Download size={18} aria-hidden="true" /> Download brief</button>
-              <button type="button" className="button button--outline" onClick={copyDraft}><Clipboard size={18} aria-hidden="true" /> Copy brief</button>
-              {email && <a className="button button--outline" href={'mailto:' + email + '?subject=' + encodeURIComponent('Cirrus Tours trip enquiry') + '&body=' + encodeURIComponent(draft)}>Open email draft <ArrowUpRight size={17} aria-hidden="true" /></a>}
-            </div>
-            <div className="brief-back">
-              <button type="button" className="text-link" onClick={() => navigate(-1)}><ArrowLeft size={16} aria-hidden="true" /> Back to travel gear</button>
-            </div>
-          </section>
+
+            {confirmation ? (
+              <>
+                <div>
+                  <p><strong>{confirmation.reference}</strong></p>
+                  <p>We'll reply by {channelLabel(preferredChannel)} soon.</p>
+                </div>
+                <div className="brief-actions">
+                  <button type="button" className="button button--outline" onClick={downloadDraft}><Download size={18} aria-hidden="true" /> Download brief</button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="brief-actions">
+                  <button type="submit" className="button button--blue" disabled={submitting}>
+                    {submitting ? <><LoaderCircle size={18} aria-hidden="true" className="spin" /> Sending…</> : 'Send to Cirrus Tours'}
+                  </button>
+                  <button type="button" className="button button--outline" onClick={downloadDraft}><Download size={18} aria-hidden="true" /> Download brief</button>
+                  <button type="button" className="button button--outline" onClick={copyDraft}><Clipboard size={18} aria-hidden="true" /> Copy brief</button>
+                  {email && <a className="button button--outline" href={'mailto:' + email + '?subject=' + encodeURIComponent('Cirrus Tours trip enquiry') + '&body=' + encodeURIComponent(draft)}>Open email draft <ArrowUpRight size={17} aria-hidden="true" /></a>}
+                </div>
+                <div className="brief-back">
+                  <button type="button" className="text-link" onClick={() => navigate(-1)}><ArrowLeft size={16} aria-hidden="true" /> Back to travel gear</button>
+                </div>
+              </>
+            )}
+          </form>
         )}
       </div>
     </Page>

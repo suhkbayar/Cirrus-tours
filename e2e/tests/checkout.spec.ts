@@ -1,0 +1,31 @@
+import { e2eEmail, e2eName, expect, localDateIn, ORDER_REFERENCE, test } from '../helpers';
+
+test('adds two gear items and checks out with hotel delivery', async ({ page }) => {
+  await page.goto('/marketplace');
+
+  // Each Add button turns into a quantity control once clicked, so the next first Add is another item.
+  const add = page.getByRole('button', { name: /^Add / });
+  await expect(add.first()).toBeVisible();
+  await add.first().click();
+  await add.first().click();
+  await expect(page.locator('.marketplace-bar')).toContainText('2 items');
+
+  await page.getByRole('link', { name: 'Buy now' }).click();
+  await expect(page).toHaveURL(/\/marketplace\/checkout$/);
+
+  const form = page.locator('.checkout-form');
+  await form.getByLabel('Full name').fill(e2eName('Checkout'));
+  await form.getByLabel('Email').fill(e2eEmail());
+  await form.getByLabel('Phone').fill('+976 9911 2233');
+
+  await form.getByRole('button', { name: 'Deliver to my hotel' }).click();
+  await form.getByLabel('Hotel name and address').fill('E2E Test Hotel, Sukhbaatar Square, Ulaanbaatar');
+  await form.getByLabel('Arrival date').fill(localDateIn(14));
+
+  // Card is the default payment method.
+  await expect(form.getByRole('radio', { name: /Card/ })).toBeChecked();
+  await form.getByRole('button', { name: /^Pay / }).click();
+
+  const heading = page.locator('#order-done-heading');
+  await expect(heading).toHaveText(new RegExp(`^Order ${ORDER_REFERENCE.source} placed$`));
+});

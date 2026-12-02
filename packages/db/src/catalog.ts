@@ -9,6 +9,7 @@ import {
   type TourDay,
   type TourPhoto,
 } from './schema/index.js';
+import { getTourRatings } from './reviews.js';
 import {
   MEALS,
   type DepartureDTO,
@@ -19,6 +20,7 @@ import {
   type RegionId,
   type SeasonId,
   type TourDTO,
+  type TourRatingDTO,
 } from './types.js';
 
 /*
@@ -47,7 +49,12 @@ export function seatsLeft(capacity: number, seatsTaken: number): number {
   return Math.max(0, capacity - seatsTaken);
 }
 
-const toPhotoDTO = (photo: Pick<TourPhoto, 'url' | 'altEn'>): PhotoDTO => ({ url: photo.url, alt: photo.altEn });
+/** Lowest departure price, or null without departures. Callers pass upcoming departures only (rule 10, T40). */
+export function minDeparturePriceCents(list: Pick<Departure, 'priceCents'>[]): number | null {
+  return list.length === 0 ? null : Math.min(...list.map((departure) => departure.priceCents));
+}
+
+const toPhotoDTO =(photo: Pick<TourPhoto, 'url' | 'altEn'>): PhotoDTO => ({ url: photo.url, alt: photo.altEn });
 
 const isMeal = (value: string): value is Meal => (MEALS as readonly string[]).includes(value);
 
@@ -64,7 +71,7 @@ export function toDepartureDTO(departure: Departure): DepartureDTO {
 }
 
 /** Maps a tour row with photos, days and departures to the English DTO. Sorts photos and days by position. */
-export function toTourDTO(row: TourRow): TourDTO {
+export function toTourDTO(row: TourRow, rating: TourRatingDTO | null = null): TourDTO {
   const photos = [...row.photos].sort((a, b) => a.position - b.position);
   const photoById = new Map(photos.map((photo) => [photo.id, photo]));
 
@@ -102,9 +109,11 @@ export function toTourDTO(row: TourRow): TourDTO {
     itinerary,
     difficulty: row.difficulty,
     maxGroup: row.maxGroup,
-    priceFromCents: row.priceFromCents,
+    // The catalog row only holds upcoming departures, so this is the lowest upcoming price.
+    priceFromCents: row.priceFromCents ?? minDeparturePriceCents(row.departures),
     inclusions: row.inclusions,
     departures,
+    rating,
   };
 }
 
@@ -147,12 +156,16 @@ function findTours(slug?: string) {
 
 /** Published tours with photos, days and upcoming departures, ordered by sort_order then name. */
 export async function listPublishedTours(): Promise<TourDTO[]> {
-  return (await findTours()).map(toTourDTO);
+  // Ratings come from one aggregate query for all tours, not one per tour.
+  const [rows, ratings] = await Promise.all([findTours(), getTourRatings()]);
+  return rows.map((row) => toTourDTO(row, ratings[row.id] ?? null));
 }
 
 export async function getPublishedTourBySlug(slug: string): Promise<TourDTO | undefined> {
   const [row] = await findTours(slug);
-  return row ? toTourDTO(row) : undefined;
+  if (!row) return undefined;
+  const ratings = await getTourRatings([row.id]);
+  return toTourDTO(row, ratings[row.id] ?? null);
 }
 
 /** Active gear only, ordered by sort_order then name. */

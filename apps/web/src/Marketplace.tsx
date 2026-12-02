@@ -1,8 +1,9 @@
 import { ShoppingBag } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { useCatalog } from './catalog';
 import { GearGrid } from './components/GearGrid';
-import { formatPrice, gear, type GearItem } from './gear';
+import { formatPrice, type GearItem } from './gear';
 import { setGearQuantity, summarizeCart, useGearCart } from './gear-cart';
 import { Page } from './TravelPages';
 
@@ -14,11 +15,12 @@ const filters: { id: string; label: string; matches: (item: GearItem) => boolean
 ];
 
 export function MarketplacePage() {
+  const { gear } = useCatalog();
   const cart = useGearCart();
   const [filterId, setFilterId] = useState('all');
   const filter = filters.find((entry) => entry.id === filterId) ?? filters[0];
   const items = gear.filter(filter.matches);
-  const { count, totalCents } = summarizeCart(cart);
+  const { count, totalCents } = summarizeCart(cart, gear);
 
   return (
     <Page title="Marketplace">

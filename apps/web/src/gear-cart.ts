@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { gear } from './gear';
+import type { GearItem } from './gear';
 
 /** Item id → quantity. Only items with a quantity above zero are kept. */
 export type GearCart = Record<string, number>;
@@ -13,14 +13,22 @@ let cart: GearCart = load();
 
 function load(): GearCart {
   try {
-    const saved: unknown = JSON.parse(sessionStorage.getItem(storageKey) ?? '{}');
-    if (!saved || typeof saved !== 'object') return {};
-    const valid: GearCart = {};
-    for (const item of gear) {
-      const quantity = (saved as Record<string, unknown>)[item.id];
-      if (typeof quantity === 'number' && Number.isInteger(quantity) && quantity > 0) valid[item.id] = Math.min(quantity, maxQuantity);
+    return parseGearCart(sessionStorage.getItem(storageKey));
+  } catch {
+    return {};
+  }
+}
+
+/** Reads the old persisted shape without requiring catalog data to be available yet. */
+export function parseGearCart(value: string | null): GearCart {
+  try {
+    const saved: unknown = JSON.parse(value ?? '{}');
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {};
+    const raw: GearCart = {};
+    for (const [id, quantity] of Object.entries(saved)) {
+      if (typeof quantity === 'number' && Number.isInteger(quantity) && quantity > 0) raw[id] = Math.min(quantity, maxQuantity);
     }
-    return valid;
+    return raw;
   } catch {
     return {};
   }
@@ -35,6 +43,17 @@ export function setGearQuantity(id: string, quantity: number) {
 
 export function clearGearCart() {
   save({});
+}
+
+/** Removes saved ids that are absent or inactive once the API catalog is available. */
+export function reconcileGearCart(gear: GearItem[]) {
+  const next = validateGearCart(cart, gear);
+  if (Object.keys(next).length !== Object.keys(cart).length) save(next);
+}
+
+export function validateGearCart(current: GearCart, gear: GearItem[]) {
+  const validIds = new Set(gear.filter((item) => item.active).map((item) => item.id));
+  return Object.fromEntries(Object.entries(current).filter(([id]) => validIds.has(id)));
 }
 
 function save(next: GearCart) {
@@ -56,8 +75,8 @@ export function useGearCart() {
   return useSyncExternalStore(subscribe, () => cart, () => cart);
 }
 
-export function summarizeCart(current: GearCart) {
-  const items = gear.filter((item) => current[item.id] > 0).map((item) => ({ item, quantity: current[item.id] }));
+export function summarizeCart(current: GearCart, gear: GearItem[]) {
+  const items = gear.filter((item) => item.active && current[item.id] > 0).map((item) => ({ item, quantity: current[item.id] }));
   return {
     items,
     count: items.reduce((sum, { quantity }) => sum + quantity, 0),

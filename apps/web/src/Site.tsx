@@ -1,7 +1,9 @@
+import type { PhotoDTO, TourDTO } from '@cirrus/db/types';
 import { ArrowRight, ArrowUpRight, Menu, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
-import { photoUrl, regions, type Photo, type tours } from './travel';
+import { formatPrice } from './gear';
+import { regions } from './travel';
 import { captureTourCard } from './tour-transition';
 
 const homeSections = [
@@ -117,16 +119,17 @@ export function Footer() {
 }
 
 export function PhotoImage({ photo, className, decorative = false, eager = false }: {
-  photo: Photo;
+  photo: PhotoDTO | null;
   className?: string;
   decorative?: boolean;
   eager?: boolean;
 }) {
-  return <img className={className} src={photoUrl(photo)} alt={decorative ? '' : photo.alt} loading={eager ? 'eager' : 'lazy'} decoding="async" />;
+  if (!photo) return null;
+  return <img className={className} src={photo.url} alt={decorative ? '' : photo.alt} loading={eager ? 'eager' : 'lazy'} decoding="async" />;
 }
 
 /** A tour tile. Pass `video` to play a silent looping clip in place of the tour photo. */
-export function TourCard({ tour, video }: { tour: (typeof tours)[number]; video?: LoopingVideoMedia }) {
+export function TourCard({ tour, video }: { tour: TourDTO; video?: LoopingVideoMedia }) {
   const navigate = useNavigate();
   const region = regions.find((entry) => entry.id === tour.region);
   const path = '/tours/' + tour.id;
@@ -141,7 +144,17 @@ export function TourCard({ tour, video }: { tour: (typeof tours)[number]; video?
       }}>
         {video ? <LoopingVideo media={video} className="tour-card-video" /> : <PhotoImage photo={tour.photo} decorative />}
         <div className="tour-card-shade" />
-        <span className="tour-duration">{tour.days} days</span>
+        <span className="tour-duration" style={{ display: 'inline-flex', flexWrap: 'wrap', gap: 6, padding: 0, background: 'transparent' }}>
+          <span style={{ padding: '6px 10px', borderRadius: 999, background: '#fffefa' }}>{tour.days} days</span>
+          {tour.priceFromCents !== null && (
+            <span style={{ padding: '6px 10px', borderRadius: 999, background: '#fffefa' }}>From {formatPrice(tour.priceFromCents)}</span>
+          )}
+          {tour.rating && (
+            <span style={{ padding: '6px 10px', borderRadius: 999, background: '#fffefae8', color: '#516377', fontWeight: 600 }}>
+              ★ {tour.rating.average.toFixed(1)} ({tour.rating.count})
+            </span>
+          )}
+        </span>
         <div className="tour-card-copy">
           <div>
             <p className="eyebrow">{region?.name}</p>

@@ -1,5 +1,5 @@
 import { Maximize2 } from 'lucide-react';
-import { formatPrice, gearPhoto, type GearItem } from '../gear';
+import { formatPrice, type GearItem } from '../gear';
 import { GearQuantity } from './GearQuantity';
 
 type GearCardProps = {
@@ -20,7 +20,7 @@ export function GearCard({ item, quantity, autoFocus, onOpen, onQuantityChange }
         aria-haspopup="dialog"
         onClick={(event) => onOpen(event.currentTarget)}
       >
-        <img className="gear-photo" src={gearPhoto(item.id)} alt="" width={480} height={480} loading="lazy" decoding="async" />
+        <img className="gear-photo" src={item.photoUrl} alt="" width={480} height={480} loading="lazy" decoding="async" />
         <span className="gear-photo-zoom" aria-hidden="true"><Maximize2 size={13} /></span>
       </button>
       <div className="gear-card-copy">

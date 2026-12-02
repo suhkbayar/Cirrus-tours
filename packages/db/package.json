@@ -29,7 +29,8 @@
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
-    "db:seed": "tsx scripts/seed-catalog.ts"
+    "db:seed": "tsx scripts/seed-catalog.ts",
+    "e2e:cleanup": "tsx scripts/e2e-cleanup.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",

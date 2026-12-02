@@ -21,25 +21,54 @@ and prices are in US dollars.
 
 ```
 apps/web        @cirrus/web    Vite 7 + React 19 + react-router 7 + Tailwind 4, Vercel project "cirrus-tours"
-apps/admin      @cirrus/admin  same stack, Vercel project "cirrus-tours-admin"
+apps/admin      @cirrus/admin  same stack, Better Auth sign-in, Vercel project "cirrus-tours-admin"
 packages/db     @cirrus/db     Drizzle ORM + Neon HTTP driver; built to dist/ with tsc
-packages/server @cirrus/server (T01) API router, errors, validation, Vite dev plugin
-packages/email  @cirrus/email  (T06) transactional email
+packages/server @cirrus/server API router, errors, validation, rate limiting, Vite dev plugin; built to dist/
+packages/email  @cirrus/email  Resend sending, afterResponse, HTML layout; built to dist/
+e2e             @cirrus/e2e    Playwright smoke tests (Chromium); only a check-types script, run with `yarn e2e`
 docs/planning   this plan
+docs/runbook.md deploying, database, rollback, accounts, secrets, launch checklist, env var reference
+readme.md       developer setup
 ```
 
-Data the web reads today is static TypeScript:
+Both apps have the same shape:
 
-- `apps/web/src/travel.ts`: `photos`, `regions`, `seasons`, `lengths`, `tours` (6 tours with itineraries), `giftTours`,
-  `stories`, `questions`.
-- `apps/web/src/gear.ts`: `gear` (17 items, `priceCents`), `recommendGear`, `formatPrice`, `gearPhoto`.
-- `apps/web/src/gear-cart.ts`: the cart, kept in `sessionStorage`.
-- `apps/web/src/api/orders.ts`: `placeOrder` is a stub that fakes an order id.
-- `apps/web/src/Planner.tsx`: builds a text "trip brief" the visitor can copy, download or open as a mailto draft.
-  Nothing is sent to a server, and the planner collects no contact details.
+- `api/index.ts` is the only file under `api/`. It re-exports the handlers from `server/app.ts`.
+- `server/` holds the router (`app.ts`), `routes/` (one module per feature, registered in `routes/index.ts`) and the
+  API tests. Admin adds `server/auth.ts` (Better Auth) and `server/lib/` (session guards, staff users, upload
+  target). Web adds `server/emails/` (order and booking emails).
+- `src/` is the React app. `yarn dev` serves it and `/api/*` on one Vite server (web on 5173, admin on 5174). The
+  apps run against the built `dist/` of the three packages, so a fresh clone needs `yarn build` first.
 
-`packages/db` today has `orders` and `order_items`, migration `drizzle/0000_init.sql` (applied to production), and
-`createOrder`, `listOrders`, `getOrderByCode`, `setOrderStatus`.
+What each package holds:
+
+- `packages/db`: `src/schema/` (catalog, orders, bookings, reviews, settings, auth, rate-limits), `drizzle/` (SQL
+  migrations 0000 to 0006 and `meta/`), query modules (`catalog.ts`, `orders.ts`, `bookings.ts`, `reviews.ts`,
+  `settings.ts`, `dashboard.ts`, `admin-tours.ts`, `admin-gear.ts`, `rate-limits.ts`, `health.ts`), `src/seed/`,
+  `src/types.ts` (browser-safe types, exported as `@cirrus/db/types`), and `scripts/` (`seed-catalog.ts`,
+  `e2e-cleanup.ts`).
+- `packages/server`: `createRouter`, `HttpError`, `json`, `readJson`/`readQuery` (zod), `rateLimit` and
+  `isHoneypotTripped`, and `apiDevPlugin` (`@cirrus/server/vite`).
+- `packages/email`: `sendEmail` (Resend, or an `[email:dev]` log without a key), `afterResponse`, `renderLayout`,
+  `escapeHtml`.
+
+Web data flow today:
+
+- The catalogue comes from the API. `apps/web/src/catalog.tsx` loads `GET /api/catalog` (published tours and active gear) once and
+  provides it to the pages. `GET /api/tours/:slug` exists but the web app does not call it today. The DTO types come
+  from `@cirrus/db/types`.
+- `apps/web/src/travel.ts` keeps what is not in the database: `photos`, the `regions`, `lengths` and `seasons`
+  filters, `giftTours`, `stories` and `questions`.
+- `apps/web/src/gear.ts` has `recommendGear`, `formatPrice` and `gearPhoto`. `gear-cart.ts` is the cart, kept in
+  `sessionStorage`.
+- Orders, bookings and reviews post to real routes: `POST /api/orders` (checkout), `POST /api/bookings` (planner),
+  `POST /api/reviews`, with `GET /api/reviews?tour=<slug>` for approved reviews. The server recomputes prices.
+  Contact settings come from `GET /api/settings`, with the `VITE_*` variables as fallback.
+- Admin pages: Dashboard, Tours (list and editor), Gear, Orders, Bookings, Reviews, Settings (owner edits) and Staff
+  (owner only). Photo uploads go to Vercel Blob.
+
+`packages/db` has migrations `0000_init` to `0006_T70_rate_limits`. They are applied to the single pre-launch
+database. See `docs/runbook.md` → Database for the workflow.
 
 ## Infrastructure
 
@@ -146,7 +175,18 @@ Data the web reads today is static TypeScript:
 |---|---|---|---|
 | `DATABASE_URL` | both Vercel projects; `packages/db/.env`; `apps/*/.env.local` for `yarn dev` (same value pre-launch) | Vercel–Neon integration / human | Postgres connection (pooled host) |
 | `DATABASE_URL_TEST` | local, CI (after launch) | human (H1) | separate Neon branch for Vitest; unset pre-launch |
-| `AUTH_SECRET` and the D1 provider's variables | admin project | human (T05) | admin sessions |
-| `RESEND_API_KEY`, `EMAIL_FROM` | both projects | human (H3) | transactional email |
-| `BLOB_READ_WRITE_TOKEN` | admin project | Vercel Blob integration (H4) | photo uploads |
-| `VITE_INQUIRY_EMAIL`, `VITE_WHATSAPP_NUMBER`, `VITE_MESSENGER_PAGE` | web project | existing | fallbacks after T07 moves these to site settings |
+| `BETTER_AUTH_SECRET` | admin project; `apps/admin/.env.local` | human (T05) | signs admin sessions. 32 characters minimum; without it the admin API answers `503 AUTH_NOT_CONFIGURED` |
+| `BETTER_AUTH_URL` | admin project (production admin URL); `apps/admin/.env.local` (`http://localhost:5174`) | human (T05) | Better Auth base URL. Required when `NODE_ENV` is `production` |
+| `RESEND_API_KEY`, `EMAIL_FROM` | web project (admin optional) | human (H3) | transactional email. Without the key, emails are only logged as `[email:dev]` |
+| `BLOB_READ_WRITE_TOKEN` | admin project | Vercel Blob integration (H4) | photo uploads. Without it, uploads answer `503 UPLOADS_NOT_CONFIGURED` |
+| `RATE_LIMIT_SALT` | web project (needed); admin project does not use the limiter yet | human | long random string mixed into the hashed IP rate-limit keys (T70). If missing, the limiter still works with an empty salt and logs one warning |
+| `VITE_INQUIRY_EMAIL`, `VITE_WHATSAPP_NUMBER`, `VITE_MESSENGER_PAGE` | web project (build time) | existing | fallbacks used when the matching site setting is empty (T07). Public: shipped to the browser |
+| `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD` | your shell | human (T71) | the staff account `yarn e2e` signs in with |
+| `E2E_DB_HOST_ALLOW` | your shell | human (T71) | database host(s) `e2e:cleanup` may delete from. Unset: it refuses |
+| `E2E_WEB_URL`, `E2E_ADMIN_URL` | your shell | optional (T71) | URLs for the Playwright suite. Defaults `http://localhost:5173` and `http://localhost:5174` |
+| `E2E_FORWARDED_FOR` | set by the e2e suite | `e2e/env.ts` | random `x-forwarded-for` per run, so each run gets a fresh rate-limit bucket |
+| `NODE_ENV`, `CI` | set by Vercel, Vitest and CI | tooling | `NODE_ENV=production` makes the admin require `BETTER_AUTH_URL` and use secure cookies. `CI` is read by the Playwright config |
+
+`docs/runbook.md` → Environment variables reference has the same list with more detail (required or optional, which
+project). Keep the two in step: every `process.env.*` name in the code must appear in both. Check with
+`grep -rhoE "process\.env\.[A-Z_]+" apps packages e2e --exclude-dir=node_modules --exclude-dir=dist | sort -u`.

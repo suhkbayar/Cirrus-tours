@@ -1,10 +1,12 @@
+import type { TourDTO } from '@cirrus/db/types';
 import { ArrowDown, ArrowRight, ArrowUpRight, CalendarDays, ChevronUp, Compass, Gift, MapPin, Plus, Search, Timer } from 'lucide-react';
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import DestinationMap from './DestinationMap';
+import { useCatalog } from './catalog';
 import { Footer, Header, LoopingVideo, PhotoImage, TourCard, TripCallout, type LoopingVideoMedia } from './Site';
 import { useDestinationMotion, useFeaturedMotion, useHomeMotion } from './motion';
-import { giftTours, lengths, questions, readFilters, regions, seasons, stories, tours } from './travel';
+import { giftTours, lengths, questions, readFilters, regions, seasons, stories } from './travel';
 
 export function TourFilters({ values, onSubmit, label }: {
   values?: URLSearchParams;
@@ -102,19 +104,21 @@ function regionMedia(folder: string, name: string) {
   };
 }
 
-const featuredTours = [
+const featuredTourMedia = [
   { id: 'gobi-desert-odyssey', media: regionMedia('gobi', 'gobi') },
   { id: 'altai-eagle-country', media: regionMedia('altai', 'altai') },
   { id: 'khuvsgul-lake-escape', media: regionMedia('Khövsgöl', 'khuvsgul') },
   { id: 'khuvsgul-ice-caves', media: regionMedia('ice gave', 'ice') },
-].map(({ id, media }) => ({ ...tours.find((tour) => tour.id === id)!, media }));
+];
+type FeaturedTour = TourDTO & { media: ReturnType<typeof regionMedia> };
 const twoDigits = (value: number) => String(value).padStart(2, '0');
 
-function FeaturedTours() {
+function FeaturedTours({ featuredTours }: { featuredTours: FeaturedTour[] }) {
   const scope = useRef<HTMLElement>(null);
   const [active, setActive] = useState(0);
   const goTo = useFeaturedMotion(scope, setActive);
   const last = featuredTours.length - 1;
+  const current = featuredTours[active] ?? featuredTours[0];
 
   return (
     <section ref={scope} className="featured" aria-labelledby="featured-title">
@@ -145,7 +149,7 @@ function FeaturedTours() {
             ))}
           </div>
           <div className="featured-actions">
-            <Link className="button button--sky" to={'/tours/' + featuredTours[active].id}>View this tour <ArrowUpRight size={18} aria-hidden="true" /></Link>
+            <Link className="button button--sky" to={'/tours/' + current.id}>View this tour <ArrowUpRight size={18} aria-hidden="true" /></Link>
             <Link className="button button--light-outline" to="/tours">View all tours <ArrowUpRight size={17} aria-hidden="true" /></Link>
           </div>
         </div>
@@ -206,7 +210,7 @@ function useMediaQuery(query: string) {
  * overflow: hidden, so a swipe that lands on it while it is half in view still scrolls the page.
  * Past the first or last reel, the swipe chains back out to the page.
  */
-function FeaturedReels() {
+function FeaturedReels({ featuredTours }: { featuredTours: FeaturedTour[] }) {
   const section = useRef<HTMLElement>(null);
   const feed = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
@@ -330,10 +334,12 @@ function newYearCountdown(now = new Date()) {
   return { year, days };
 }
 
-function NewYearGift() {
+function NewYearGift({ tours }: { tours: TourDTO[] }) {
   const { year, days } = newYearCountdown();
-  const frontGift = giftTours.find((tour) => tour.id === 'khuvsgul-lake-escape')!;
-  const backGift = giftTours.find((tour) => tour.id === 'gobi-desert-odyssey')!;
+  const gifts = giftTours.flatMap((id) => tours.find((tour) => tour.id === id) ?? []);
+  const frontGift = gifts.find((tour) => tour.id === 'khuvsgul-lake-escape') ?? gifts[0];
+  const backGift = gifts.find((tour) => tour.id === 'gobi-desert-odyssey') ?? gifts[1] ?? frontGift;
+  if (!frontGift || !backGift) return null;
 
   return (
     <section className="shell new-year section-space" id="new-year-gift" aria-labelledby="new-year-title" data-scroll-section>
@@ -376,7 +382,7 @@ function NewYearGift() {
             </div>
           </div>
           <ul className="new-year-ideas" aria-label="Gift ideas">
-            {giftTours.map((tour) => (
+            {gifts.map((tour) => (
               <li key={tour.id}>
                 <Link to={'/plan?gift=yes&tour=' + tour.id}>
                   <PhotoImage className="new-year-thumb" photo={tour.photo} decorative />
@@ -393,10 +399,15 @@ function NewYearGift() {
 }
 
 export default function Home() {
+  const { tours } = useCatalog();
   const root = useRef<HTMLDivElement>(null);
   const [chapter, setChapter] = useState(0);
   const reels = useMediaQuery(reelsQuery);
   useHomeMotion(root, setChapter, reels);
+  const featuredTours = featuredTourMedia.flatMap(({ id, media }) => {
+    const tour = tours.find((entry) => entry.id === id);
+    return tour ? [{ ...tour, media }] : [];
+  });
 
   return (
     <div ref={root} className="home">
@@ -404,8 +415,8 @@ export default function Home() {
       <Header home />
       <main id="main">
         <Hero />
-        {reels ? <FeaturedReels /> : <FeaturedTours />}
-        <NewYearGift />
+        {featuredTours.length > 0 && (reels ? <FeaturedReels featuredTours={featuredTours} /> : <FeaturedTours featuredTours={featuredTours} />)}
+        <NewYearGift tours={tours} />
         <section className="stories section-space" id="stories" aria-labelledby="stories-title" data-scroll-section>
           <div className="shell">
             <div className="section-rule" data-section-rule />
@@ -434,13 +445,15 @@ export default function Home() {
               </div>
               <div className="story-chapters">
                 {stories.map((story, index) => (
-                  <article className="story-chapter" data-chapter={story.photo.file} id={'chapter-' + (index + 1)} key={story.title}>
+                  <article className="story-chapter" data-chapter={story.title} id={'chapter-' + (index + 1)} key={story.title}>
                     <PhotoImage className="story-inline-photo" photo={story.photo} />
                     <div className="story-chapter-copy">
                       <p className="eyebrow"><span className="diamond" /> {story.place}</p>
                       <h3>{story.title}</h3>
                       <p>{story.text}</p>
-                      <Link className="text-link" to={'/tours/' + story.tour}>See the journey <ArrowUpRight size={17} aria-hidden="true" /></Link>
+                      {tours.some((tour) => tour.id === story.tour) && (
+                        <Link className="text-link" to={'/tours/' + story.tour}>See the journey <ArrowUpRight size={17} aria-hidden="true" /></Link>
+                      )}
                     </div>
                   </article>
                 ))}
