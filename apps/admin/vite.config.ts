@@ -25,7 +25,9 @@ export default defineConfig(({ mode }) => {
       },
     },
     // apps/web runs on 5173; keep admin on its own port so both can run under `yarn dev`.
-    server: { port: 5174 },
+    // The seeded catalogue photos are relative `/photos/*.webp` URLs that only apps/web serves, so admin fetches them
+    // from the web app (vercel.json does the same in production).
+    server: { port: 5174, proxy: { '/photos': 'http://localhost:5173' } },
     preview: { port: 4174 },
     test: {
       // Fixed values for the tests: they never read BETTER_AUTH_* from any .env file.

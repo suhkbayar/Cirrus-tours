@@ -10,6 +10,10 @@
       "destination": "/api"
     },
     {
+      "source": "/photos/(.*)",
+      "destination": "https://cirrus-tours.vercel.app/photos/$1"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
