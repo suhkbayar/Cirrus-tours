@@ -126,7 +126,7 @@ img { display: block; max-width: 100%; }
 .header-cta:hover { color: white; background: var(--ink); border-color: var(--ink); }
 .site-header--hero .header-cta { border-color: rgb(255 255 255 / 56%); color: white; background: rgb(17 36 57 / 27%); }
 .site-header--hero .header-cta:hover { color: var(--ink); background: white; border-color: white; }
-@media (min-width: 761px) and (max-width: 1100px) { .navigation { gap: 15px; font-size: .86rem; } .header-cta { padding-inline: 14px; } }
+@media (min-width: 961px) and (max-width: 1100px) { .navigation { gap: 15px; font-size: .86rem; } .header-cta { padding-inline: 14px; } }
 .menu-toggle { display: none; }
 
 .hero {
@@ -1025,6 +1025,14 @@ html:has(.itinerary-gallery[open], .gear-preview[open]) { overflow: hidden; }
   .story-chapter-copy { padding-bottom: 8px; }
 }
 
+/* The full header menu needs ~960px with all its links; below that it collapses behind the menu button. */
+@media (max-width: 960px) {
+  .menu-toggle { display: grid; place-items: center; width: 43px; height: 43px; border: 1px solid currentColor; border-radius: 50%; }
+  .navigation { display: none; position: absolute; top: calc(100% + 6px); inset-inline: var(--gutter); align-items: stretch; padding: 9px; border: 1px solid var(--line); border-radius: 14px; background: #f9fbfe; color: var(--ink); box-shadow: 0 8px 22px #0c234431; }
+  .navigation--open { display: grid; gap: 0; }
+  .navigation > a:not(.button) { padding: 12px 10px; }
+  .navigation .header-cta, .site-header--hero .navigation .header-cta { width: auto; margin: 6px 0 0; background: var(--blue); color: white; }
+}
 @media (max-width: 760px) {
   .callout-panel { min-height: auto; padding-top: clamp(155px, 46vw, 344px); }
   .callout-photo { bottom: auto; height: clamp(230px, 58vw, 425px); }
@@ -1038,11 +1046,6 @@ html:has(.itinerary-gallery[open], .gear-preview[open]) { overflow: hidden; }
   .itinerary-gallery-stage { height: auto; max-height: min(52dvh, 460px); aspect-ratio: 4 / 3; }
   .header-inner { min-height: 67px; gap: 12px; }
   .site-header--hero + main > .detail-hero:first-child { padding-top: 67px; }
-  .menu-toggle { display: grid; place-items: center; width: 43px; height: 43px; border: 1px solid currentColor; border-radius: 50%; }
-  .navigation { display: none; position: absolute; top: calc(100% + 6px); inset-inline: var(--gutter); align-items: stretch; padding: 9px; border: 1px solid var(--line); border-radius: 14px; background: #f9fbfe; color: var(--ink); box-shadow: 0 8px 22px #0c234431; }
-  .navigation--open { display: grid; gap: 0; }
-  .navigation > a:not(.button) { padding: 12px 10px; }
-  .navigation .header-cta, .site-header--hero .navigation .header-cta { width: auto; margin: 6px 0 0; background: var(--blue); color: white; }
   .hero { min-height: max(715px, min(870px, 100svh)); }
   .hero-inner { padding-top: 108px; padding-bottom: 20px; }
   .hero-photo img { object-position: 59% center; }
@@ -1170,11 +1173,11 @@ html:has(.itinerary-gallery[open], .gear-preview[open]) { overflow: hidden; }
   .chat-fab-label { display: none; }
 }
 
-/* DEMO booking notices (BookingPulse.tsx): top-right, just below the 81px header so they never cover its CTA. */
+/* DEMO booking notices (BookingPulse.tsx): pinned to the top-right corner of the viewport. */
 .booking-pulse {
   position: fixed;
   z-index: 11;
-  top: calc(max(0px, env(safe-area-inset-top)) + 96px);
+  top: max(16px, env(safe-area-inset-top));
   right: max(16px, env(safe-area-inset-right));
   display: flex;
   align-items: flex-start;
@@ -1185,11 +1188,10 @@ html:has(.itinerary-gallery[open], .gear-preview[open]) { overflow: hidden; }
   color: var(--ink);
   box-shadow: 0 14px 34px #050f1c38;
   opacity: 0;
-  transform: translateX(24px);
+  transform: translateY(-16px);
   pointer-events: none;
   transition: opacity .35s ease, transform .35s ease;
 }
-@media (max-width: 760px) { .booking-pulse { top: calc(max(0px, env(safe-area-inset-top)) + 80px); } }
 .booking-pulse[data-visible='true'] { opacity: 1; transform: none; pointer-events: auto; }
 .booking-pulse-body { display: flex; flex: 1; min-width: 0; align-items: center; gap: 12px; padding: 10px 6px 10px 10px; }
 .booking-pulse-photo { flex: none; width: 56px; height: 56px; border-radius: 10px; object-fit: cover; background: var(--pale); }

@@ -454,3 +454,73 @@ export function useItineraryPhotoMotion(scope: RefObject<HTMLElement | null>, ac
     return () => media.revert();
   }, { scope, dependencies: [active, mobile], revertOnUpdate: true });
 }
+
+/**
+ * Traveller reviews: the heading rises in, each card opens upward from a clip as it scrolls into view with its
+ * content following in sequence, and photo-backed cards drift their backdrop with the scroll (parallax).
+ * `reviewKey` changes when cards are added ("Show more"); only cards not yet shown are animated.
+ */
+export function useReviewsMotion(scope: RefObject<HTMLElement | null>, reviewKey: string) {
+  useGSAP(() => {
+    const within = gsap.utils.selector(scope);
+    const media = gsap.matchMedia();
+
+    media.add('(prefers-reduced-motion: no-preference)', () => {
+      const heading = within<HTMLElement>('[data-reviews-heading]:not([data-shown])');
+      if (heading.length) {
+        heading.forEach((element) => element.setAttribute('data-shown', ''));
+        gsap.from(within('[data-reviews-heading] > *'), {
+          y: 34,
+          opacity: 0,
+          duration: 0.8,
+          ease: 'power3.out',
+          stagger: 0.1,
+          clearProps: 'opacity,transform',
+          scrollTrigger: { trigger: heading[0], start: 'top 88%', once: true },
+        });
+      }
+
+      const cards = within<HTMLElement>('[data-review-card]:not([data-shown])');
+      if (cards.length === 0) return;
+      cards.forEach((card) => card.setAttribute('data-shown', ''));
+      // Hide the cards until their batch starts, so nothing flashes before the trigger fires.
+      gsap.set(cards, { clipPath: 'inset(100% 0% 0% 0% round 17px)' });
+      ScrollTrigger.batch(cards, {
+        start: 'top 92%',
+        once: true,
+        onEnter: (batch) => {
+          const timeline = gsap.timeline();
+          timeline.fromTo(batch, { clipPath: 'inset(100% 0% 0% 0% round 17px)', y: 60 }, {
+            clipPath: 'inset(0% 0% 0% 0% round 17px)',
+            y: 0,
+            duration: 1,
+            ease: 'expo.out',
+            stagger: 0.14,
+            clearProps: 'clipPath,transform',
+          });
+          batch.forEach((card, index) => {
+            timeline.from(card.querySelectorAll('[data-review-part]'), {
+              y: 18,
+              opacity: 0,
+              duration: 0.55,
+              ease: 'power2.out',
+              stagger: 0.07,
+              clearProps: 'opacity,transform',
+            }, 0.25 + index * 0.14);
+          });
+        },
+      });
+
+      for (const card of cards.filter((element) => element.hasAttribute('data-review-photo'))) {
+        gsap.fromTo(card, { backgroundPosition: '50% 0%' }, {
+          backgroundPosition: '50% 100%',
+          ease: 'none',
+          scrollTrigger: { trigger: card, start: 'top bottom', end: 'bottom top', scrub: true },
+        });
+      }
+
+      // Cards arrive after the first layout, so later sections' triggers need fresh positions.
+      ScrollTrigger.refresh();
+    });
+  }, { scope, dependencies: [reviewKey] });
+}

@@ -10,6 +10,7 @@ const homeSections = [
   { id: 'destinations', label: 'Destinations' },
   { id: 'stories', label: 'Stories' },
   { id: 'travel-guide', label: 'Travel guide' },
+  { id: 'travel-reviews', label: 'Reviews' },
 ];
 
 export function RoutePosition() {
@@ -107,6 +108,7 @@ export function Footer() {
             <Link to="/tours">Tours</Link>
             <Link to="/#destinations">Destinations</Link>
             <Link to="/#travel-guide">Travel guide</Link>
+            <Link to="/#travel-reviews">Reviews</Link>
             <Link to="/marketplace">Marketplace</Link>
             <Link to="/gift">Gift a journey</Link>
             <Link to="/about">About us</Link>

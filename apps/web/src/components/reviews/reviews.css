@@ -37,6 +37,30 @@
 .review-copy p { line-height: 1.72; white-space: pre-wrap; overflow-wrap: anywhere; }
 .review-copy p[data-expanded='false'] { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 6; }
 .review-copy .text-link { margin-top: 8px; }
+.review-tour { justify-self: start; color: var(--blue); font-size: .86rem; font-weight: 650; }
+.review-tour::before { content: '↗ '; }
+.review-tour:hover { text-decoration: underline; text-underline-offset: 4px; }
+/* Site-wide section: the reviewed tour's cover photo behind the card, darkened so the copy stays readable. */
+.review-card--photo {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 300px;
+  align-content: end;
+  border-color: transparent;
+  background: var(--navy) var(--review-photo) center / cover no-repeat;
+  color: white;
+}
+.review-card--photo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgb(15 34 54 / 25%) 0%, rgb(15 34 54 / 72%) 45%, rgb(10 24 40 / 92%) 100%);
+}
+.review-card--photo .review-meta { color: rgb(255 255 255 / 80%); }
+.review-card--photo .review-card-stars > span { color: rgb(255 255 255 / 35%); }
+.review-card--photo .text-link, .review-card--photo .review-tour { color: var(--sky-light); }
 .reviews-message { padding: 30px; border: 1px dashed #b6c8dc; border-radius: 17px; background: white; color: var(--muted); text-align: center; }
 .review-load-error { margin-top: 18px; color: #b42318; }
 .reviews-more { margin-top: 24px; }

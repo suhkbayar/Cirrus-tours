@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSPrope
 import { Link, useNavigate } from 'react-router';
 import DestinationMap from './DestinationMap';
 import { useCatalog } from './catalog';
+import ReviewsSection from './components/reviews/ReviewsSection';
 import { Footer, Header, LoopingVideo, PhotoImage, TourCard, TripCallout, type LoopingVideoMedia } from './Site';
 import { useDestinationMotion, useFeaturedMotion, useHomeMotion } from './motion';
 import { giftTours, lengths, questions, readFilters, regions, seasons } from './travel';
@@ -509,6 +510,7 @@ export default function Home() {
             </div>
           </div>
         </section>
+        <ReviewsSection id="travel-reviews" />
         <TripCallout />
       </main>
       <Footer />
