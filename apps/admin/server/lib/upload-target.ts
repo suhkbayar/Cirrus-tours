@@ -1,5 +1,5 @@
 import { gearItems, getDb, tourPhotos, tours } from '@cirrus/db';
-import { count, eq } from 'drizzle-orm';
+import { count, eq, or, sql } from 'drizzle-orm';
 
 export type UploadTarget = { kind: 'tours' | 'gear'; id: string; file: string };
 
@@ -53,11 +53,21 @@ export function blobPathnameOf(url: string): string | null {
   return parseUploadPathname(pathname) ? pathname : null;
 }
 
-/** Whether any tour photo or gear photo still points at this URL (a duplicated tour shares its blobs). */
+/** Whether the upload is a tour's card clip, which goes through the video limits instead of the photo ones. */
+export function isVideoTarget(target: UploadTarget): boolean {
+  return target.kind === 'tours' && target.file.toLowerCase().endsWith('.mp4');
+}
+
+/** Whether any tour photo, tour clip or poster, or gear photo still points at this URL (a duplicated tour shares its blobs). */
 export async function blobUrlInUse(url: string): Promise<boolean> {
   const db = getDb();
   const [photos] = await db.select({ n: count() }).from(tourPhotos).where(eq(tourPhotos.url, url));
   if (photos.n > 0) return true;
+  const [videos] = await db
+    .select({ n: count() })
+    .from(tours)
+    .where(or(sql`${tours.video}->>'url' = ${url}`, sql`${tours.video}->>'posterUrl' = ${url}`));
+  if (videos.n > 0) return true;
   const [gear] = await db.select({ n: count() }).from(gearItems).where(eq(gearItems.photoUrl, url));
   return gear.n > 0;
 }

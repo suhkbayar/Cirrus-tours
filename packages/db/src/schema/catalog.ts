@@ -13,7 +13,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import type { InclusionDTO } from '../types.js';
+import type { InclusionDTO, TourVideoDTO } from '../types.js';
 
 // Keep these values in sync with REGIONS and SEASONS in ../types.ts (a db test checks it).
 export const tourRegion = pgEnum('tour_region', ['gobi', 'altai', 'khuvsgul', 'central']);
@@ -54,6 +54,11 @@ export const tours = pgTable(
     /** Lowest price per person in US cents, when known. */
     priceFromCents: integer('price_from_cents'),
     inclusions: jsonb('inclusions').$type<InclusionDTO[]>().notNull().default([]),
+
+    /** Shown in the home page's "Find your Mongolia" carousel, in sort_order. */
+    featured: boolean('featured').notNull().default(false),
+    /** The looping card clip and its poster frame; null shows the cover photo instead. */
+    video: jsonb('video').$type<TourVideoDTO>(),
 
     sortOrder: integer('sort_order').notNull().default(0),
     createdAt: createdAt(),

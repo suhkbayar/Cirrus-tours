@@ -24,6 +24,7 @@ import {
   type RegionId,
   type SeasonId,
   type TourDifficulty,
+  type TourVideoDTO,
 } from './types.js';
 
 /*
@@ -163,6 +164,10 @@ export type AdminTour = {
   /** The stored value; null means "use the lowest upcoming departure price". */
   priceFromCents: number | null;
   inclusions: InclusionDTO[];
+  /** Shown in the home page carousel. Saved with the document (PUT). */
+  featured: boolean;
+  /** The card clip. Saved by its own requests (PUT/DELETE /api/admin/tours/:id/video), like photos. */
+  video: TourVideoDTO | null;
   /** True once the tour has ever been published; the slug is then locked. */
   slugLocked: boolean;
   publishedAt: string | null;
@@ -249,6 +254,8 @@ export const tourDocumentSchema = z.object({
   introductionMn: optionalText(5000),
   priceFromCents: z.number().int().min(0).max(100_000_000).nullable(),
   inclusions: z.array(inclusionSchema).max(50),
+  /** Omitted = unchanged, so older clients cannot clear it by accident. */
+  featured: z.boolean().optional(),
   /** Ordered: the array index is the day's position. */
   itinerary: z.array(tourDayInputSchema).max(60),
 });
@@ -285,6 +292,12 @@ export const photoCreateSchema = z.object({
   altMn: optionalText(300),
 });
 
+/** An uploaded clip and the poster frame the admin cut from it. */
+export const tourVideoSchema = z.object({
+  url: z.url({ protocol: /^https?$/ }).max(2000),
+  posterUrl: z.url({ protocol: /^https?$/ }).max(2000),
+});
+
 export const photoOrderSchema = z.object({ ids: z.array(z.uuid()).min(1).max(200) });
 
 export const photoUpdateSchema = z
@@ -299,6 +312,7 @@ export type DepartureCreateInput = z.infer<typeof departureCreateSchema>;
 export type DepartureUpdateInput = z.infer<typeof departureUpdateSchema>;
 export type PhotoCreateInput = z.infer<typeof photoCreateSchema>;
 export type PhotoUpdateInput = z.infer<typeof photoUpdateSchema>;
+export type TourVideoInput = z.infer<typeof tourVideoSchema>;
 
 // ---------------------------------------------------------------------------------------------------
 // Pure helpers
@@ -457,6 +471,8 @@ function toAdminTour(row: TourRow): AdminTour {
     introductionMn: row.introductionMn,
     priceFromCents: row.priceFromCents,
     inclusions: row.inclusions,
+    featured: row.featured,
+    video: row.video,
     slugLocked: row.publishedAt !== null,
     publishedAt: row.publishedAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),
@@ -669,6 +685,7 @@ export async function updateTour(id: string, input: TourDocumentInput): Promise<
         introductionMn: input.introductionMn,
         priceFromCents: input.priceFromCents,
         inclusions: input.inclusions,
+        ...(input.featured !== undefined && { featured: input.featured }),
         updatedAt: bumpedUpdatedAt,
       })
       .where(eq(tours.id, id)),
@@ -787,6 +804,9 @@ export async function duplicateTour(id: string): Promise<AdminTour> {
         introductionMn: source.introductionMn,
         priceFromCents: source.priceFromCents,
         inclusions: source.inclusions,
+        // The copy shares the clip's blobs (like its photos) but stays off the home page until someone features it.
+        featured: false,
+        video: source.video,
         sortOrder: source.sortOrder,
         publishedAt: null,
         updatedAt: sql`date_trunc('milliseconds', now())`,
@@ -1010,4 +1030,45 @@ export async function deletePhoto(id: string): Promise<{ url: string }> {
       .where(and(eq(tourPhotos.tourId, photo.tourId), gte(tourPhotos.position, 1000))),
   ]);
   return { url: photo.url };
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Video (the upload itself goes straight to Vercel Blob, like photos)
+// ---------------------------------------------------------------------------------------------------
+
+/**
+ * Sets or replaces the tour's clip and returns it with the one it replaced, so the caller can delete the old blobs.
+ * Leaves `updated_at` as it is: like a photo change, this must not make an open editor's draft stale.
+ */
+export async function setTourVideo(
+  tourId: string,
+  input: TourVideoInput,
+): Promise<{ video: TourVideoDTO; previous: TourVideoDTO | null }> {
+  checkId(tourId, 'TOUR_NOT_FOUND');
+  const db = getDb();
+  const [current] = await db.select({ video: tours.video }).from(tours).where(eq(tours.id, tourId));
+  if (!current) throw new AdminTourError('TOUR_NOT_FOUND', notFound.TOUR_NOT_FOUND);
+  const video: TourVideoDTO = { url: input.url, posterUrl: input.posterUrl };
+  const updated = await db
+    .update(tours)
+    .set({ video, updatedAt: sql`${tours.updatedAt}` })
+    .where(eq(tours.id, tourId))
+    .returning({ id: tours.id });
+  if (updated.length === 0) throw new AdminTourError('TOUR_NOT_FOUND', notFound.TOUR_NOT_FOUND);
+  return { video, previous: current.video };
+}
+
+/** Removes the tour's clip and returns the one it had (null when there was none). Leaves `updated_at` as it is. */
+export async function clearTourVideo(tourId: string): Promise<TourVideoDTO | null> {
+  checkId(tourId, 'TOUR_NOT_FOUND');
+  const db = getDb();
+  const [current] = await db.select({ video: tours.video }).from(tours).where(eq(tours.id, tourId));
+  if (!current) throw new AdminTourError('TOUR_NOT_FOUND', notFound.TOUR_NOT_FOUND);
+  if (current.video) {
+    await db
+      .update(tours)
+      .set({ video: null, updatedAt: sql`${tours.updatedAt}` })
+      .where(eq(tours.id, tourId));
+  }
+  return current.video;
 }

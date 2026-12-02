@@ -11,6 +11,7 @@ import {
   type NewTourDay,
   type NewTourPhoto,
 } from '../schema/index.js';
+import type { TourVideoDTO } from '../types.js';
 import { catalogGear, catalogTours, type CatalogTourSnapshot } from './catalog-data.js';
 
 export type SeedTableSummary = {
@@ -34,6 +35,21 @@ const emptySummary = (): SeedSummary => ({
 
 const photoUrl = (file: string) => `/photos/${file}.webp`;
 
+/** The home page carousel tours and their clips in apps/web/public/tour-videos (migration 0007 sets the same). */
+const featuredClips: Record<string, string> = {
+  'gobi-desert-odyssey': 'gobi',
+  'altai-eagle-country': 'altai',
+  'khuvsgul-lake-escape': 'khuvsgul',
+  'khuvsgul-ice-caves': 'ice',
+};
+
+function seedVideo(slug: string): TourVideoDTO | null {
+  const name = featuredClips[slug];
+  if (!name) return null;
+  const base = `/tour-videos/${name}`;
+  return { url: `${base}.mp4`, smallUrl: `${base}-small.mp4`, posterUrl: `${base}.jpg`, posterSmallUrl: `${base}-small.jpg` };
+}
+
 function tourValue(tour: CatalogTourSnapshot, sortOrder: number, publishedAt: Date): Omit<NewTour, 'id'> {
   return {
     slug: tour.id,
@@ -53,6 +69,8 @@ function tourValue(tour: CatalogTourSnapshot, sortOrder: number, publishedAt: Da
     introductionMn: null,
     priceFromCents: null,
     inclusions: [],
+    featured: tour.id in featuredClips,
+    video: seedVideo(tour.id),
     sortOrder,
     publishedAt,
   };

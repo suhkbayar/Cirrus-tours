@@ -106,6 +106,8 @@ export function toTourDTO(row: TourRow, rating: TourRatingDTO | null = null): To
     introduction: row.introductionEn,
     photo: photos[0] ? toPhotoDTO(photos[0]) : null,
     photos: photos.map(toPhotoDTO),
+    featured: row.featured,
+    video: row.video,
     itinerary,
     difficulty: row.difficulty,
     maxGroup: row.maxGroup,

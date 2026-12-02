@@ -87,7 +87,7 @@ export async function encodeWithinBudget(
 
 export type PreparedImage = { blob: Blob; width: number; height: number };
 
-async function canvasToBlob(canvas: OffscreenCanvas | HTMLCanvasElement, quality: number): Promise<Blob> {
+export async function canvasToBlob(canvas: OffscreenCanvas | HTMLCanvasElement, quality: number): Promise<Blob> {
   const options = { type: 'image/webp', quality };
   if ('convertToBlob' in canvas) return canvas.convertToBlob(options);
   return new Promise((resolve, reject) => {
@@ -95,7 +95,7 @@ async function canvasToBlob(canvas: OffscreenCanvas | HTMLCanvasElement, quality
   });
 }
 
-function makeCanvas(width: number, height: number): OffscreenCanvas | HTMLCanvasElement {
+export function makeCanvas(width: number, height: number): OffscreenCanvas | HTMLCanvasElement {
   if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(width, height);
   const canvas = document.createElement('canvas');
   canvas.width = width;

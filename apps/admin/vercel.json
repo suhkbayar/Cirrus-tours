@@ -14,6 +14,10 @@
       "destination": "https://cirrus-tours.vercel.app/photos/$1"
     },
     {
+      "source": "/tour-videos/(.*)",
+      "destination": "https://cirrus-tours.vercel.app/tour-videos/$1"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }

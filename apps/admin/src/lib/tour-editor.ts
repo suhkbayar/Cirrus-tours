@@ -1,4 +1,4 @@
-import type { InclusionDTO, Meal, RegionId, SeasonId, TourDifficulty } from '@cirrus/db/types';
+import type { InclusionDTO, Meal, RegionId, SeasonId, TourDifficulty, TourVideoDTO } from '@cirrus/db/types';
 import { api } from './api';
 import type { TourStatus } from './tours';
 
@@ -11,7 +11,7 @@ import type { TourStatus } from './tours';
  */
 
 export type Lang = 'en' | 'mn';
-export type { Meal, SeasonId, TourDifficulty };
+export type { Meal, SeasonId, TourDifficulty, TourVideoDTO };
 
 export type AdminTourPhoto = {
   id: string;
@@ -72,6 +72,10 @@ export type AdminTour = {
   introductionMn: string | null;
   priceFromCents: number | null;
   inclusions: InclusionDTO[];
+  /** Shown in the home page carousel; part of the draft. */
+  featured: boolean;
+  /** The card clip; saved by its own requests (lib/upload-video.ts), like photos. */
+  video: TourVideoDTO | null;
   slugLocked: boolean;
   publishedAt: string | null;
   createdAt: string;
@@ -109,6 +113,7 @@ export type TourPayload = {
   introductionMn: string | null;
   priceFromCents: number | null;
   inclusions: InclusionDTO[];
+  featured: boolean;
   itinerary: Array<{
     id?: string;
     daysLabelEn: string;
@@ -214,6 +219,7 @@ export type TourDraft = {
   /** Dollars as typed; '' = use the lowest upcoming departure price. */
   price: string;
   inclusions: InclusionDraft[];
+  featured: boolean;
   itinerary: DayDraft[];
 };
 
@@ -287,6 +293,7 @@ export function toDraft(tour: AdminTour): TourDraft {
       textEn: item.textEn,
       textMn: item.textMn ?? '',
     })),
+    featured: tour.featured,
     itinerary: tour.itinerary.map(dayToDraft),
   };
 }
@@ -455,6 +462,7 @@ export function draftToPayload(draft: TourDraft, updatedAt: string): TourPayload
         ...(textMn === '' ? {} : { textMn }),
       };
     }),
+    featured: draft.featured,
     itinerary: draft.itinerary.map((day) => ({
       ...(day.id ? { id: day.id } : {}),
       daysLabelEn: day.daysLabelEn.trim(),

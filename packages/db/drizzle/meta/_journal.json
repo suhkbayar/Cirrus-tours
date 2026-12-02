@@ -50,6 +50,13 @@
       "when": 1796197735755,
       "tag": "0006_T70_rate_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796204410597,
+      "tag": "0007_tour_video",
+      "breakpoints": true
     }
   ]
 }

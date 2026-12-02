@@ -12,6 +12,7 @@ import PricingSection from '@/components/tour-editor/PricingSection';
 import PublishChecklist from '@/components/tour-editor/PublishChecklist';
 import StaleDialog from '@/components/tour-editor/StaleDialog';
 import UnsavedDialog from '@/components/tour-editor/UnsavedDialog';
+import VideoSection from '@/components/tour-editor/VideoSection';
 import { ApiError } from '@/lib/api';
 import {
   clientErrors,
@@ -319,6 +320,13 @@ export default function TourEditor() {
             <legend className="sr-only">Tour details</legend>
             <BasicsSection draft={draft} errors={errors} itineraryCount={draft.itinerary.length} onChange={edit} />
             <PhotosSection tourId={tour.id} photos={tour.photos} errors={errors} onChange={changePhotos} />
+            <VideoSection
+              tourId={tour.id}
+              featured={draft.featured}
+              video={tour.video}
+              onFeaturedChange={(featured) => edit({ featured })}
+              onVideoChange={(video) => setTour((current) => (current ? { ...current, video } : current))}
+            />
             <PricingSection price={draft.price} errors={errors} onChange={(price) => edit({ price })} />
             <ItinerarySection
               days={draft.itinerary}

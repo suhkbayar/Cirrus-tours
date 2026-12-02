@@ -126,6 +126,19 @@ export type DepartureDTO = {
   note: string | null;
 };
 
+/**
+ * A tour's looping card clip (muted, no controls) and its poster frame. The `small` variants are for screens up to
+ * 760px; uploads from the admin have none, and the site then uses the full-size files.
+ */
+export type TourVideoDTO = {
+  /** MP4 (H.264). Site-relative or absolute URL. */
+  url: string;
+  /** A still frame shown before and under the clip. */
+  posterUrl: string;
+  smallUrl?: string;
+  posterSmallUrl?: string;
+};
+
 /** Average of the approved reviews of a tour, to 1 decimal (half up), and how many there are. */
 export type TourRatingDTO = {
   average: number;
@@ -147,6 +160,10 @@ export type TourDTO = {
   photo: PhotoDTO | null;
   /** All photos in display order; the first is the cover. */
   photos: PhotoDTO[];
+  /** Shown in the home page carousel. */
+  featured: boolean;
+  /** The card clip, null when the tour has none. */
+  video: TourVideoDTO | null;
   itinerary: ItineraryStopDTO[];
   difficulty: TourDifficulty | null;
   maxGroup: number | null;

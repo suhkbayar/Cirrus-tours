@@ -6,6 +6,7 @@ import {
   STALE_TOUR_MESSAGE,
   addPhoto,
   archiveTour,
+  clearTourVideo,
   completeness,
   createDeparture,
   createTour,
@@ -18,6 +19,7 @@ import {
   publishTour,
   reorderPhotos,
   restoreTour,
+  setTourVideo,
   slugify,
   unpublishTour,
   updateDeparture,
@@ -403,6 +405,40 @@ describeDb('admin tours (database)', () => {
     expect(copy.itinerary[0].photoId).toBe(copy.photos[0].id);
   });
 
+  it('sets, replaces and clears the card clip without making an open editor stale', async () => {
+    const tour = await newTour();
+    expect(tour).toMatchObject({ featured: false, video: null });
+    const clip = (name: string) => ({
+      url: `https://example.com/t40/${randomUUID()}-${name}.mp4`,
+      posterUrl: `https://example.com/t40/${randomUUID()}-${name}.webp`,
+    });
+
+    const first = clip('first');
+    expect(await setTourVideo(tour.id, first)).toEqual({ video: first, previous: null });
+    const second = clip('second');
+    expect(await setTourVideo(tour.id, second)).toEqual({ video: second, previous: first });
+
+    const loaded = await getAdminTour(tour.id);
+    expect(loaded.video).toEqual(second);
+    expect(loaded.updatedAt).toBe(tour.updatedAt);
+    // The editor's draft from before the upload still saves, and the save keeps the clip.
+    const saved = await updateTour(tour.id, documentOf(tour, { featured: true }));
+    expect(saved).toMatchObject({ featured: true, video: second });
+    // A body without `featured` leaves it as it is.
+    const { featured: _featured, ...withoutFeatured } = documentOf(saved);
+    expect((await updateTour(tour.id, withoutFeatured)).featured).toBe(true);
+
+    const copy = await duplicateTour(tour.id);
+    created.push(copy.id);
+    expect(copy).toMatchObject({ featured: false, video: second });
+
+    expect(await clearTourVideo(tour.id)).toEqual(second);
+    expect(await clearTourVideo(tour.id)).toBeNull();
+    expect((await getAdminTour(tour.id)).video).toBeNull();
+    expect((await rejection(setTourVideo(randomUUID(), first))).code).toBe('TOUR_NOT_FOUND');
+    expect((await rejection(clearTourVideo(randomUUID()))).code).toBe('TOUR_NOT_FOUND');
+  });
+
   it('archives (idempotently) and restores to draft', async () => {
     const tour = await newTour();
     expect((await archiveTour(tour.id)).status).toBe('archived');
@@ -504,6 +540,6 @@ describeDb('admin tours (database)', () => {
     await publishTour(tour.id);
 
     const dto = (await listPublishedTours()).find((row) => row.id === tour.slug);
-    expect(dto).toMatchObject({ introduction: 'Edited intro', priceFromCents: 88000 });
+    expect(dto).toMatchObject({ introduction: 'Edited intro', priceFromCents: 88000, featured: false, video: null });
   });
 });

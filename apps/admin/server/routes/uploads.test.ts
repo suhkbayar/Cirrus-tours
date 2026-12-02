@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@cirrus/db', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@cirrus/db')>()),
   deletePhoto: vi.fn(),
+  setTourVideo: vi.fn(),
+  clearTourVideo: vi.fn(),
 }));
 vi.mock('@vercel/blob', () => ({ del: vi.fn() }));
 vi.mock('@vercel/blob/client', () => ({ handleUpload: vi.fn() }));
@@ -15,7 +17,7 @@ vi.mock('../lib/upload-target.js', async (importOriginal) => ({
   blobUrlInUse: vi.fn(),
 }));
 
-import { AdminTourError, deletePhoto } from '@cirrus/db';
+import { AdminTourError, clearTourVideo, deletePhoto, setTourVideo } from '@cirrus/db';
 import { del } from '@vercel/blob';
 import { handleUpload } from '@vercel/blob/client';
 import { blobUrlInUse, uploadTargetExists } from '../lib/upload-target.js';
@@ -96,6 +98,25 @@ describe('photo upload routes (stubbed Blob and database)', () => {
       });
       expect(options).not.toHaveProperty('onUploadCompleted');
       expect(uploadTargetExists).toHaveBeenCalledWith({ kind: 'tours', id: tourId, file: 'gobi.webp' });
+    });
+
+    it('asks for MP4 only and 50 MB for a tour clip', async () => {
+      const response = await send('POST', '/api/admin/uploads', tokenEvent(`tours/${tourId}/gobi.mp4`));
+      expect(response.status).toBe(200);
+      const options = vi.mocked(handleUpload).mock.calls[0][0];
+      await expect(options.onBeforeGenerateToken(`tours/${tourId}/gobi.mp4`, null, true)).resolves.toEqual({
+        allowedContentTypes: ['video/mp4'],
+        maximumSizeInBytes: 50 * 1024 * 1024,
+        addRandomSuffix: true,
+      });
+    });
+
+    it('keeps the photo limits for an .mp4 name under gear/', async () => {
+      await send('POST', '/api/admin/uploads', tokenEvent('gear/headlamp/lamp.mp4'));
+      const options = vi.mocked(handleUpload).mock.calls[0][0];
+      await expect(options.onBeforeGenerateToken('gear/headlamp/lamp.mp4', null, false)).resolves.toMatchObject({
+        allowedContentTypes: ['image/webp'],
+      });
     });
 
     it('accepts a gear path for a gear item that exists', async () => {
@@ -280,6 +301,61 @@ describe('photo upload routes (stubbed Blob and database)', () => {
       const response = await send('POST', '/api/admin/uploads/discard', { url: blobUrl });
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ deleted: false });
+    });
+  });
+
+  describe('tour clip routes', () => {
+    const clip = { url: `https://abc123.public.blob.vercel-storage.com/tours/${tourId}/new-Ab12.mp4`, posterUrl: `https://abc123.public.blob.vercel-storage.com/tours/${tourId}/new-poster-Cd34.webp` };
+    const old = { url: `https://abc123.public.blob.vercel-storage.com/tours/${tourId}/old-Ef56.mp4`, posterUrl: `https://abc123.public.blob.vercel-storage.com/tours/${tourId}/old-poster-Gh78.webp` };
+
+    it('answers 401 without a session', async () => {
+      expect((await send('PUT', `/api/admin/tours/${tourId}/video`, clip, null)).status).toBe(401);
+      expect((await send('DELETE', `/api/admin/tours/${tourId}/video`, undefined, null)).status).toBe(401);
+      expect(setTourVideo).not.toHaveBeenCalled();
+      expect(clearTourVideo).not.toHaveBeenCalled();
+    });
+
+    it('saves the clip and deletes the files of the clip it replaced', async () => {
+      vi.mocked(setTourVideo).mockResolvedValue({ video: clip, previous: old });
+      const response = await send('PUT', `/api/admin/tours/${tourId}/video`, clip);
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ video: clip });
+      expect(setTourVideo).toHaveBeenCalledWith(tourId, clip);
+      expect(vi.mocked(del).mock.calls.map(([url]) => url)).toEqual([old.url, old.posterUrl]);
+    });
+
+    it('keeps the replaced files while another tour still uses them', async () => {
+      vi.mocked(setTourVideo).mockResolvedValue({ video: clip, previous: old });
+      vi.mocked(blobUrlInUse).mockResolvedValue(true);
+      expect((await send('PUT', `/api/admin/tours/${tourId}/video`, clip)).status).toBe(200);
+      expect(del).not.toHaveBeenCalled();
+    });
+
+    it('answers 422 for a body without URLs, and 404 for a malformed id', async () => {
+      expect((await send('PUT', `/api/admin/tours/${tourId}/video`, { url: clip.url })).status).toBe(422);
+      expect((await send('PUT', '/api/admin/tours/nope/video', clip)).status).toBe(404);
+      expect(setTourVideo).not.toHaveBeenCalled();
+    });
+
+    it('maps a missing tour to 404', async () => {
+      vi.mocked(setTourVideo).mockRejectedValue(new AdminTourError('TOUR_NOT_FOUND', 'Tour not found.'));
+      const response = await send('PUT', `/api/admin/tours/${tourId}/video`, clip);
+      expect(response.status).toBe(404);
+      expect((await response.json()).error.code).toBe('TOUR_NOT_FOUND');
+    });
+
+    it('clears the clip first and then deletes both of its files', async () => {
+      vi.mocked(clearTourVideo).mockResolvedValue(old);
+      const response = await send('DELETE', `/api/admin/tours/${tourId}/video`);
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ video: null });
+      expect(vi.mocked(del).mock.calls.map(([url]) => url)).toEqual([old.url, old.posterUrl]);
+    });
+
+    it('deletes no file when the tour had no clip', async () => {
+      vi.mocked(clearTourVideo).mockResolvedValue(null);
+      expect((await send('DELETE', `/api/admin/tours/${tourId}/video`)).status).toBe(200);
+      expect(del).not.toHaveBeenCalled();
     });
   });
 });

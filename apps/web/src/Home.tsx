@@ -1,4 +1,4 @@
-import type { TourDTO } from '@cirrus/db/types';
+import type { TourDTO, TourVideoDTO } from '@cirrus/db/types';
 import { ArrowDown, ArrowRight, ArrowUpRight, CalendarDays, ChevronUp, Compass, Gift, MapPin, Plus, Search, Timer } from 'lucide-react';
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -92,25 +92,39 @@ function Hero() {
   );
 }
 
-// Each featured tour has a region folder in /public holding a backdrop photo and a looping card clip,
-// both made from the originals in that folder (-small variants are for screens up to 760px).
-function regionMedia(folder: string, name: string) {
+// The tours first shown in the carousel have wide backdrop photos in a region folder in /public
+// (-small variants are for screens up to 760px). Any other featured tour uses its cover photo.
+function regionBackdrop(folder: string, name: string) {
   // Encoded because folder names may hold spaces or non-ASCII letters, and srcSet splits on spaces.
   const base = encodeURI('/' + folder + '/' + name);
+  return { backdrop: base + '-bg.jpg', backdropSmall: base + '-bg-small.jpg' };
+}
+
+const regionBackdrops: Record<string, { backdrop: string; backdropSmall: string }> = {
+  'gobi-desert-odyssey': regionBackdrop('gobi', 'gobi'),
+  'altai-eagle-country': regionBackdrop('altai', 'altai'),
+  'khuvsgul-lake-escape': regionBackdrop('Khövsgöl', 'khuvsgul'),
+  'khuvsgul-ice-caves': regionBackdrop('ice gave', 'ice'),
+};
+
+/** A tour clip as the looping video wants it; uploads have no -small files, so phones get the full ones. */
+function videoMedia(video: TourVideoDTO): LoopingVideoMedia {
   return {
-    backdrop: base + '-bg.jpg',
-    backdropSmall: base + '-bg-small.jpg',
-    video: { video: base + '-card.mp4', videoSmall: base + '-card-small.mp4', poster: base + '-card.jpg', posterSmall: base + '-card-small.jpg' } satisfies LoopingVideoMedia,
+    video: video.url,
+    videoSmall: video.smallUrl ?? video.url,
+    poster: video.posterUrl,
+    posterSmall: video.posterSmallUrl ?? video.posterUrl,
   };
 }
 
-const featuredTourMedia = [
-  { id: 'gobi-desert-odyssey', media: regionMedia('gobi', 'gobi') },
-  { id: 'altai-eagle-country', media: regionMedia('altai', 'altai') },
-  { id: 'khuvsgul-lake-escape', media: regionMedia('Khövsgöl', 'khuvsgul') },
-  { id: 'khuvsgul-ice-caves', media: regionMedia('ice gave', 'ice') },
-];
-type FeaturedTour = TourDTO & { media: ReturnType<typeof regionMedia> };
+/** The carousel media of a featured tour, all chosen in the admin except the four region backdrops. */
+function featuredMedia(tour: TourDTO) {
+  const fallback = tour.photo?.url ?? tour.video?.posterUrl ?? null;
+  const backdrop = regionBackdrops[tour.id] ?? (fallback ? { backdrop: fallback, backdropSmall: fallback } : null);
+  return { backdrop, video: tour.video ? videoMedia(tour.video) : null };
+}
+
+type FeaturedTour = TourDTO & { media: ReturnType<typeof featuredMedia> };
 const twoDigits = (value: number) => String(value).padStart(2, '0');
 
 function FeaturedTours({ featuredTours }: { featuredTours: FeaturedTour[] }) {
@@ -125,11 +139,13 @@ function FeaturedTours({ featuredTours }: { featuredTours: FeaturedTour[] }) {
       <div className="featured-backdrop" aria-hidden="true">
         {featuredTours.map((tour, index) => (
           <div className="featured-backdrop-layer" key={tour.id} data-featured-bg data-current={index === active}>
-            <picture>
-              <source media="(max-width: 760px)" srcSet={tour.media.backdropSmall} />
-              {/* Not lazy: the hidden layers are clipped away, so lazy loading would only start mid-transition. */}
-              <img src={tour.media.backdrop} alt="" fetchPriority={index === 0 ? 'auto' : 'low'} decoding="async" />
-            </picture>
+            {tour.media.backdrop && (
+              <picture>
+                <source media="(max-width: 760px)" srcSet={tour.media.backdrop.backdropSmall} />
+                {/* Not lazy: the hidden layers are clipped away, so lazy loading would only start mid-transition. */}
+                <img src={tour.media.backdrop.backdrop} alt="" fetchPriority={index === 0 ? 'auto' : 'low'} decoding="async" />
+              </picture>
+            )}
           </div>
         ))}
         <div className="featured-shade" />
@@ -165,7 +181,7 @@ function FeaturedTours({ featuredTours }: { featuredTours: FeaturedTour[] }) {
           }}>
             {featuredTours.map((tour, index) => (
               <div className="featured-slide" key={tour.id} data-featured-card>
-                <TourCard tour={tour} video={tour.media.video} />
+                <TourCard tour={tour} video={tour.media.video ?? undefined} />
                 <span className="featured-number" aria-hidden="true">{twoDigits(index + 1)}</span>
               </div>
             ))}
@@ -248,7 +264,11 @@ function FeaturedReels({ featuredTours }: { featuredTours: FeaturedTour[] }) {
       }}>
         {featuredTours.map((tour, index) => (
           <article className="reel" key={tour.id} aria-label={`${index + 1} of ${featuredTours.length}: ${tour.name}`}>
-            <LoopingVideo media={tour.media.video} className="reel-video" active={index === active} />
+            {tour.media.video ? (
+              <LoopingVideo media={tour.media.video} className="reel-video" active={index === active} />
+            ) : (
+              <div className="looping-video reel-video"><PhotoImage photo={tour.photo} decorative /></div>
+            )}
             <div className="reel-shade" />
             <div className="reel-copy">
               <p className="reel-meta">{regions.find((region) => region.id === tour.region)?.name} · {tour.days} days</p>
@@ -404,10 +424,8 @@ export default function Home() {
   const [chapter, setChapter] = useState(0);
   const reels = useMediaQuery(reelsQuery);
   useHomeMotion(root, setChapter, reels);
-  const featuredTours = featuredTourMedia.flatMap(({ id, media }) => {
-    const tour = tours.find((entry) => entry.id === id);
-    return tour ? [{ ...tour, media }] : [];
-  });
+  // The catalog is already in the admin's tour order.
+  const featuredTours: FeaturedTour[] = tours.filter((tour) => tour.featured).map((tour) => ({ ...tour, media: featuredMedia(tour) }));
 
   return (
     <div ref={root} className="home">
