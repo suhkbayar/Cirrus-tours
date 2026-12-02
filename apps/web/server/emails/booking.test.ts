@@ -25,6 +25,8 @@ const inbound: BookingEmailInput = {
   adults: 2,
   children: 1,
   interests: ['Horse riding', 'Photography'],
+  dietary: ['Vegetarian', 'Other'],
+  dietaryOther: 'No shellfish',
   notes: 'We love horses.',
   gift: false,
   contact: { name: 'Test Traveller', email: 'traveller@example.com', phone: '+976 9911 2233' },
@@ -47,6 +49,8 @@ const outbound: BookingEmailInput = {
   adults: 1,
   children: 0,
   interests: [],
+  dietary: ['None'],
+  dietaryOther: undefined,
   notes: '',
   contact: { name: 'Ana', email: 'ana@example.com' },
   preferredChannel: 'email',
@@ -70,6 +74,7 @@ describe('buildTravellerEmail', () => {
       Dates: 2099-07-01 to 2099-07-10
       Travellers: 3 total (2 adults, 1 child)
       Interests: Horse riding, Photography
+      Dietary needs / allergies: Vegetarian, Other: No shellfish
       Gear wish-list: headlamp × 2, tent × 1
       Notes: We love horses.
 
@@ -91,6 +96,7 @@ describe('buildTravellerEmail', () => {
       Dates: Flexible
       Travellers: 1 total (1 adult, 0 children)
       Interests: None selected
+      Dietary needs / allergies: None
       Gear wish-list: None requested
 
       What happens next
@@ -111,6 +117,7 @@ describe('buildTravellerEmail', () => {
       Dates: 2099-07-01 to 2099-07-10
       Travellers: 3 total (2 adults, 1 child)
       Interests: Horse riding, Photography
+      Dietary needs / allergies: Vegetarian, Other: No shellfish
       Gear wish-list: headlamp × 2, tent × 1
       Notes: We love horses.
 
@@ -129,6 +136,7 @@ describe('buildTravellerEmail', () => {
     expect(html).toContain('<strong>Dates:</strong> 2099-07-01 to 2099-07-10');
     expect(html).toContain('<strong>Travellers:</strong> 3 total (2 adults, 1 child)');
     expect(html).toContain('<strong>Interests:</strong> Horse riding, Photography');
+    expect(html).toContain('<strong>Dietary needs / allergies:</strong> Vegetarian, Other: No shellfish');
     expect(html).toContain('<strong>Gear wish-list:</strong> headlamp × 2, tent × 1');
     expect(html).toContain('<strong>Notes:</strong> We love horses.');
     expect(html).toContain('<strong>What happens next</strong>');
@@ -146,6 +154,7 @@ describe('buildTravellerEmail', () => {
         ...inbound,
         contact: { ...inbound.contact, name: HOSTILE },
         interests: [HOSTILE],
+        dietaryOther: HOSTILE,
         notes: HOSTILE,
         gear: [{ id: HOSTILE, quantity: 1 }],
       },
@@ -197,6 +206,7 @@ describe('buildStaffEmail', () => {
         contact: { name: HOSTILE, email: HOSTILE, phone: HOSTILE },
         destination: HOSTILE,
         interests: [HOSTILE],
+        dietaryOther: HOSTILE,
         notes: HOSTILE,
       },
       settings,

@@ -11,6 +11,8 @@ export type PlannerBookingValues = {
   adults: number;
   children: number;
   interests: string[];
+  dietary: string[];
+  dietaryOther: string;
   notes: string;
   gift: boolean;
   contact: { name: string; email: string; phone?: string };
@@ -43,6 +45,8 @@ export function buildPlannerBooking(values: PlannerBookingValues): BookingReques
     adults: values.adults,
     children: values.children,
     interests: [...values.interests],
+    dietary: [...values.dietary],
+    ...(values.dietary.includes('Other') ? { dietaryOther: values.dietaryOther.trim() } : {}),
     notes: values.notes.trim(),
     gift: values.gift,
     contact: {

@@ -785,6 +785,7 @@ html:has(.itinerary-gallery[open], .gear-preview[open]) { overflow: hidden; }
 .planner-field { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .planner-field legend { margin-bottom: 12px; padding: 0; font-weight: 700; font-size: 1.02rem; }
 .optional { margin-left: 6px; color: var(--muted); font-size: .8rem; font-weight: 500; }
+.required { margin-left: 6px; color: var(--blue); font-size: .8rem; font-weight: 600; }
 .segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 999px; background: #e7eff8; }
 .segmented button { min-height: 44px; padding: 6px 12px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-weight: 650; font-size: .9rem; cursor: pointer; transition: background-color .2s, color .2s, box-shadow .2s; }
 .segmented button[aria-pressed='true'] { background: white; color: var(--blue); box-shadow: 0 2px 8px #0f22361f; }
@@ -828,6 +829,7 @@ html:has(.itinerary-gallery[open], .gear-preview[open]) { overflow: hidden; }
 .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 7px 14px; border: 1px solid #b6c8dc; border-radius: 999px; background: #f9fbfd; color: var(--ink); font-size: .9rem; cursor: pointer; transition: background-color .15s, border-color .15s, color .15s; }
 .chip:hover { border-color: #8097af; }
 .chip[aria-pressed='true'] { border-color: var(--blue); background: #e2edf8; color: var(--blue); font-weight: 650; }
+.chip-list[aria-invalid='true'] .chip { border-color: #b42318; }
 .planner-submit { min-height: 52px; }
 
 /* Three-step planner: details → travel gear → brief */

@@ -1,5 +1,5 @@
-import { INTERESTS } from '@cirrus/db/types';
-import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Check, ChevronDown, Clipboard, Download, Heart, LoaderCircle, MapPin, MessageCircle, Minus, Plane, Plus, ShoppingBag, Timer, Users, X } from 'lucide-react';
+import { DIETARY_OPTIONS, INTERESTS } from '@cirrus/db/types';
+import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Check, ChevronDown, Clipboard, Download, Heart, LoaderCircle, MapPin, MessageCircle, Minus, Plane, Plus, ShoppingBag, Timer, Users, Utensils, X } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { DayPicker, type DateRange } from 'react-day-picker';
 import 'react-day-picker/style.css';
@@ -83,12 +83,14 @@ const channelLabel = (channel: PreferredChannel) => channel === 'email' ? 'email
 /** Server paths in the order a keyboard user meets them in the planner. */
 const bookingFieldOrder = [
   'direction', 'tourSlug', 'destination', 'departureId', 'dateFrom', 'dateTo', 'adults', 'children', 'interests', 'notes',
+  'dietary', 'dietaryOther',
   'gear', 'contact.name', 'contact.email', 'contact.phone', 'preferredChannel',
 ];
 
 function baseBookingPath(path: string) {
   if (path.startsWith('interests.')) return 'interests';
   if (path.startsWith('gear.')) return 'gear';
+  if (path.startsWith('dietary.')) return 'dietary';
   return path;
 }
 
@@ -141,6 +143,9 @@ function Planner({ query }: { query: URLSearchParams }) {
   const [children, setChildren] = useState(0);
   const [interests, setInterests] = useState<string[]>([]);
   const [notes, setNotes] = useState('');
+  const [dietary, setDietary] = useState<string[]>([]);
+  const [dietaryOther, setDietaryOther] = useState('');
+  const [dietaryError, setDietaryError] = useState('');
   const [dateError, setDateError] = useState(false);
   const cart = useGearCart();
   /** Set once the details form is valid, so a reload on a later step falls back to the form. */
@@ -169,11 +174,18 @@ function Planner({ query }: { query: URLSearchParams }) {
   const today = startOfToday();
   const travellers = `${adults} ${adults === 1 ? 'adult' : 'adults'}` + (children > 0 ? `, ${children} ${children === 1 ? 'child' : 'children'}` : '');
   const journeyName = direction === 'outbound' ? destination.trim() || null : tour?.name ?? 'Custom itinerary';
+  const dietaryText = [
+    ...dietary.filter((option) => option !== 'Other'),
+    ...(dietary.includes('Other') ? [dietaryOther.trim() ? 'Other: ' + dietaryOther.trim() : 'Other'] : []),
+  ].join(', ');
   const datesText = range?.from ? describeDates(range) + (flexible ? ' · flexible' : '') : flexible ? 'Flexible' : null;
   const tripSeasons: SeasonId[] = range?.from ? [seasonOf(range.from)] : tour?.seasons ?? [];
   const suggestions = recommendGear(gear, { region: tour?.region, seasons: tripSeasons, interests });
   const { items: cartItems, count: cartCount, totalCents: cartTotalCents } = summarizeCart(cart, gear);
   const gearText = cartItems.map(({ item, quantity }) => `${quantity} × ${item.name}`).join(', ');
+  const serverDietaryError = Object.entries(bookingErrors).find(([path]) => path === 'dietary' || path.startsWith('dietary.'))?.[1];
+  const otherFieldError = bookingErrors.dietaryOther ?? (dietaryError && dietary.includes('Other') && !dietaryOther.trim() ? dietaryError : undefined);
+  const dietaryFieldError = otherFieldError ?? serverDietaryError ?? (dietaryError || undefined);
   const serverDateError = bookingErrors.departureId ?? bookingErrors.dateFrom ?? bookingErrors.dateTo;
   const serverGearError = Object.entries(bookingErrors).find(([path]) => path === 'gear' || path.startsWith('gear.'))?.[1];
   const panel = useRef<HTMLElement>(null);
@@ -206,6 +218,8 @@ function Planner({ query }: { query: URLSearchParams }) {
       children: 'planner-children',
       interests: 'planner-interests',
       notes: 'planner-notes',
+      dietary: 'planner-dietary',
+      dietaryOther: 'planner-dietary-other',
       'contact.name': 'planner-contact-name',
       'contact.email': 'planner-contact-email',
       'contact.phone': 'planner-contact-phone',
@@ -260,11 +274,32 @@ function Planner({ query }: { query: URLSearchParams }) {
    
   }
 
+  /** 'None' stands alone: picking it clears the rest, and picking anything else clears it. */
+  function toggleDietary(option: string) {
+    setDietaryError('');
+    clearBookingError('dietary');
+    setDietary((current) => {
+      if (current.includes(option)) return current.filter((entry) => entry !== option);
+      if (option === 'None') return ['None'];
+      return [...current.filter((entry) => entry !== 'None'), option];
+    });
+  }
+
   function submitDetails(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!flexible && !range?.from) {
       setDateError(true);
       setCalendarOpen(true);
+      return;
+    }
+    if (dietary.length === 0) {
+      setDietaryError('Choose your dietary needs, or None.');
+      document.getElementById('planner-dietary')?.querySelector('button')?.focus();
+      return;
+    }
+    if (dietary.includes('Other') && !dietaryOther.trim()) {
+      setDietaryError('Tell us about your dietary needs or allergies.');
+      document.getElementById('planner-dietary-other')?.focus();
       return;
     }
     setDetailsDone(true);
@@ -279,6 +314,7 @@ function Planner({ query }: { query: URLSearchParams }) {
       'Travel dates: ' + (range?.from ? describeDates(range) + (flexible ? ' (flexible)' : '') : 'Flexible'),
       'Travellers: ' + travellers,
       interests.length > 0 && 'Interests: ' + interests.join(', '),
+    'Dietary needs / allergies: ' + (dietaryText || 'Not given'),
     notes.trim() && 'Notes: ' + notes.trim(),
     'Travel gear: ' + (cartItems.length > 0 ? `${gearText} (${formatPrice(cartTotalCents)})` : 'None'),
   ].filter(Boolean).join('\n');
@@ -330,6 +366,8 @@ function Planner({ query }: { query: URLSearchParams }) {
           adults,
           children,
           interests,
+          dietary,
+          dietaryOther,
           notes,
           gift,
           contact: { name: contactName, email: contactEmail, phone: contactPhone },
@@ -537,6 +575,34 @@ function Planner({ query }: { query: URLSearchParams }) {
             {bookingErrors.notes && <p id="planner-notes-error" className="field-error">{bookingErrors.notes}</p>}
           </fieldset>
 
+          <fieldset className="planner-field" aria-describedby={dietaryFieldError ? 'planner-dietary-error' : undefined}>
+            <legend>Dietary preferences / allergies <span className="required">Required</span></legend>
+            <div className="chip-list" id="planner-dietary" aria-invalid={dietaryFieldError && !otherFieldError ? true : undefined}>
+              {DIETARY_OPTIONS.map((option) => (
+                <button key={option} type="button" className="chip" aria-pressed={dietary.includes(option)} onClick={() => toggleDietary(option)}>
+                  {dietary.includes(option) && <Check size={15} aria-hidden="true" />} {option}
+                </button>
+              ))}
+            </div>
+            {dietary.includes('Other') && (
+              <>
+                <label className="visually-hidden" htmlFor="planner-dietary-other">Your dietary needs or allergies</label>
+                <input
+                  id="planner-dietary-other"
+                  type="text"
+                  value={dietaryOther}
+                  onChange={(event) => { setDietaryOther(event.target.value); setDietaryError(''); clearBookingError('dietaryOther'); }}
+                  placeholder="Tell us about your diet or allergies"
+                  maxLength={500}
+                  autoComplete="off"
+                  aria-invalid={otherFieldError ? true : undefined}
+                  aria-describedby={otherFieldError ? 'planner-dietary-error' : undefined}
+                />
+              </>
+            )}
+            {dietaryFieldError && <p id="planner-dietary-error" className="field-error">{dietaryFieldError}</p>}
+          </fieldset>
+
           <button className="button button--blue planner-submit" type="submit">Next step <ArrowRight size={18} aria-hidden="true" /></button>
         </form>
         )}
@@ -578,6 +644,7 @@ function Planner({ query }: { query: URLSearchParams }) {
               <div><dt><CalendarDays size={17} aria-hidden="true" /> Dates</dt><dd data-empty={!datesText}>{datesText ?? 'Not chosen yet'}</dd></div>
               <div><dt><Users size={17} aria-hidden="true" /> Travellers</dt><dd>{travellers}</dd></div>
               <div><dt><Heart size={17} aria-hidden="true" /> Interests</dt><dd data-empty={interests.length === 0}>{interests.length > 0 ? interests.join(', ') : 'None picked yet'}</dd></div>
+              <div><dt><Utensils size={17} aria-hidden="true" /> Dietary</dt><dd data-empty={!dietaryText}>{dietaryText || 'Not chosen yet'}</dd></div>
               {cartCount > 0 && <div><dt><ShoppingBag size={17} aria-hidden="true" /> Travel gear</dt><dd>{gearText} · {formatPrice(cartTotalCents)}</dd></div>}
             </dl>
             <Link className="text-link" to="/chat"><MessageCircle size={17} aria-hidden="true" /> Questions? Chat with us</Link>

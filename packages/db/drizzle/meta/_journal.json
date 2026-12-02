@@ -57,6 +57,13 @@
       "when": 1796204410597,
       "tag": "0007_tour_video",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796221210127,
+      "tag": "0008_booking_dietary",
+      "breakpoints": true
     }
   ]
 }

@@ -34,6 +34,8 @@ const booking = {
   adults: 2,
   children: 1,
   interests: ['Culture'],
+  dietary: ['Vegetarian'],
+  dietaryOther: '',
   notes: 'We would love a quiet trip.',
   gift: false,
   contactName: 'Test Customer',

@@ -60,6 +60,7 @@ function validBody(): Body {
     adults: 2,
     children: 1,
     interests: ['Horse riding', 'Photography'],
+    dietary: ['Vegetarian', 'Nut allergy'],
     notes: 'We love horses.',
     gift: false,
     contact: { name: 'Test Customer', email: EMAIL, phone: PHONE },
@@ -134,6 +135,7 @@ describe('POST /api/bookings: success', () => {
       adults: 2,
       children: 1,
       interests: ['Horse riding', 'Photography'],
+      dietary: ['Vegetarian', 'Nut allergy'],
       notes: 'We love horses.',
       gift: false,
       contact: { name: 'Test Customer', email: EMAIL, phone: PHONE },
@@ -194,7 +196,7 @@ describe('POST /api/bookings: success', () => {
 
   it('accepts flexible dates with no date at all, an email contact without a phone, and defaults', async () => {
     mockCreate();
-    const body = { direction: 'inbound', datesFlexible: true, adults: 1, contact: { name: 'Ana', email: 'ana@example.com' } };
+    const body = { direction: 'inbound', datesFlexible: true, adults: 1, dietary: ['None'], contact: { name: 'Ana', email: 'ana@example.com' } };
 
     const response = await send(body);
 
@@ -205,12 +207,26 @@ describe('POST /api/bookings: success', () => {
       adults: 1,
       children: 0,
       interests: [],
+      dietary: ['None'],
       notes: '',
       gift: false,
       contact: { name: 'Ana', email: 'ana@example.com' },
       preferredChannel: 'email',
       gear: [],
     });
+  });
+
+  it('keeps trimmed dietary text only when Other is chosen', async () => {
+    mockCreate();
+
+    await send({ ...validBody(), dietary: ['Halal', 'Other'], dietaryOther: '  No shellfish  ' });
+    await send({ ...validBody(), dietary: ['Halal'], dietaryOther: 'Ignored without Other' });
+
+    const [withOther, withoutOther] = vi.mocked(createBooking).mock.calls.map(([booking]) => booking);
+    expect(withOther.dietary).toEqual(['Halal', 'Other']);
+    expect(withOther.dietaryOther).toBe('No shellfish');
+    expect(withoutOther.dietary).toEqual(['Halal']);
+    expect(withoutOther).not.toHaveProperty('dietaryOther');
   });
 
   it('treats an empty phone as no phone', async () => {
@@ -343,6 +359,13 @@ describe('POST /api/bookings: validation', () => {
     ['an unknown interest', (b) => ({ ...b, interests: ['Skydiving'] }), 'interests.0'],
     ['a repeated interest', (b) => ({ ...b, interests: ['Hiking', 'Hiking'] }), 'interests'],
     ['more than 10 interests', (b) => ({ ...b, interests: Array.from({ length: 11 }, () => 'Hiking') }), 'interests'],
+    ['no dietary answer', (b) => without(b, 'dietary'), 'dietary'],
+    ['an empty dietary list', (b) => ({ ...b, dietary: [] }), 'dietary'],
+    ['an unknown dietary option', (b) => ({ ...b, dietary: ['Paleo'] }), 'dietary.0'],
+    ['a repeated dietary option', (b) => ({ ...b, dietary: ['Vegan', 'Vegan'] }), 'dietary'],
+    ['None with another dietary option', (b) => ({ ...b, dietary: ['None', 'Vegan'] }), 'dietary'],
+    ['Other without dietary text', (b) => ({ ...b, dietary: ['Other'], dietaryOther: '   ' }), 'dietaryOther'],
+    ['dietary text over 500 characters', (b) => ({ ...b, dietary: ['Other'], dietaryOther: 'd'.repeat(501) }), 'dietaryOther'],
     ['a repeated gear id', (b) => ({ ...b, gear: [{ id: 'tent', quantity: 1 }, { id: 'tent', quantity: 2 }] }), 'gear.1'],
     ['gear quantity 0', (b) => ({ ...b, gear: [{ id: 'tent', quantity: 0 }] }), 'gear.0.quantity'],
     ['gear quantity 21', (b) => ({ ...b, gear: [{ id: 'tent', quantity: 21 }] }), 'gear.0.quantity'],

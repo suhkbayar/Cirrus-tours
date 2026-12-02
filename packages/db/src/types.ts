@@ -34,6 +34,10 @@ export type BookingRequest = {
   adults: number;
   children: number;
   interests: string[];
+  /** At least one DIETARY_OPTIONS entry. 'None' stands alone. */
+  dietary: string[];
+  /** Free text for 'Other'; present only when `dietary` includes 'Other'. */
+  dietaryOther?: string;
   notes: string;
   gift: boolean;
   contact: { name: string; email: string; phone?: string };
@@ -85,6 +89,20 @@ export const MEALS = ['breakfast', 'lunch', 'dinner'] as const;
 export type RegionId = (typeof REGIONS)[number]['id'];
 export type SeasonId = (typeof SEASONS)[number]['id'];
 export type Interest = (typeof INTERESTS)[number];
+
+/** Trip-planner dietary preferences and allergies. 'None' excludes the rest; 'Other' asks for free text. */
+export const DIETARY_OPTIONS = [
+  'None',
+  'Vegetarian',
+  'Vegan',
+  'Gluten-free',
+  'Dairy-free',
+  'Nut allergy',
+  'Halal',
+  'Other',
+] as const;
+
+export type DietaryOption = (typeof DIETARY_OPTIONS)[number];
 export type Meal = (typeof MEALS)[number];
 export type TourDifficulty = 'easy' | 'moderate' | 'challenging';
 

@@ -12,6 +12,7 @@ const request: BookingRequest = {
   adults: 2,
   children: 1,
   interests: ['Hiking'],
+  dietary: ['None'],
   notes: 'A quiet room, please.',
   gift: false,
   contact: { name: 'Ana', email: 'ana@example.com' },

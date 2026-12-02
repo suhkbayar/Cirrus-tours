@@ -26,6 +26,8 @@ type BookingItem = {
   adults: number;
   children: number;
   interests: string[];
+  dietary: string[];
+  dietaryOther: string;
   notes: string;
   gift: boolean;
   contactName: string;
@@ -81,6 +83,13 @@ function message(error: unknown): string {
     return error.message;
   }
   return 'Something went wrong. Try again.';
+}
+
+/** Requests made before the field existed have no dietary answer. */
+function dietaryLabel({ dietary, dietaryOther }: Pick<BookingItem, 'dietary' | 'dietaryOther'>) {
+  const labels = dietary.filter((option) => option !== 'Other');
+  if (dietary.includes('Other')) labels.push(dietaryOther.trim() ? `Other: ${dietaryOther.trim()}` : 'Other');
+  return labels.length > 0 ? labels.join(', ') : 'Not given';
 }
 
 function Chip({ children }: { children: ReactNode }) {
@@ -173,6 +182,10 @@ function BookingCard({
         <div>
           <dt className="text-muted">Travellers</dt>
           <dd>{travellersLabel(booking.adults, booking.children)}</dd>
+        </div>
+        <div className="sm:col-span-2">
+          <dt className="text-muted">Dietary needs / allergies</dt>
+          <dd>{dietaryLabel(booking)}</dd>
         </div>
         <div>
           <dt className="text-muted">Email</dt>

@@ -138,6 +138,8 @@ export async function createBooking(input: BookingRequest) {
       adults: input.adults,
       children: input.children,
       interests: input.interests,
+      dietary: input.dietary,
+      dietaryOther: input.dietaryOther ?? '',
       notes: input.notes,
       gift: input.gift,
       contactName: input.contact.name,

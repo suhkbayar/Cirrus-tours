@@ -36,6 +36,13 @@ function interests(input: BookingEmailInput): string {
   return input.interests.length > 0 ? input.interests.join(', ') : 'None selected';
 }
 
+function dietary(input: BookingEmailInput): string {
+  const labels = input.dietary.filter((option) => option !== 'Other');
+  const other = input.dietary.includes('Other') ? input.dietaryOther?.trim() : undefined;
+  const all = other ? [...labels, `Other: ${other}`] : labels;
+  return all.length > 0 ? all.join(', ') : 'Not given';
+}
+
 function gear(input: BookingEmailInput): string {
   return input.gear.length > 0
     ? input.gear.map((line) => `${line.id} × ${line.quantity}`).join(', ')
@@ -49,6 +56,7 @@ function summaryHtml(input: BookingEmailInput): string {
     labelledHtml('Dates', escapeHtml(dates(input))) +
     labelledHtml('Travellers', escapeHtml(travellers(input))) +
     labelledHtml('Interests', escapeHtml(interests(input))) +
+    labelledHtml('Dietary needs / allergies', escapeHtml(dietary(input))) +
     labelledHtml('Gear wish-list', escapeHtml(gear(input))) +
     (notes ? labelledHtml('Notes', multilineHtml(notes)) : '')
   );
@@ -61,6 +69,7 @@ function summaryText(input: BookingEmailInput): string[] {
     `Dates: ${dates(input)}`,
     `Travellers: ${travellers(input)}`,
     `Interests: ${interests(input)}`,
+    `Dietary needs / allergies: ${dietary(input)}`,
     `Gear wish-list: ${gear(input)}`,
     ...(notes ? [`Notes: ${notes}`] : []),
   ];

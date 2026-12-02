@@ -1,5 +1,5 @@
 import { BookingInputError, createBooking, getSettings } from '@cirrus/db';
-import { INTERESTS, type BookingConfirmation } from '@cirrus/db/types';
+import { DIETARY_OPTIONS, INTERESTS, type BookingConfirmation } from '@cirrus/db/types';
 import { fakeReference, HttpError, isHoneypotTripped, json, rateLimit, readJson, z, type Router } from '@cirrus/server';
 import { buildStaffEmail, buildTravellerEmail } from '../emails/booking.js';
 import { sendAfterResponse, type OutgoingEmail } from '../emails/order.js';
@@ -59,6 +59,12 @@ const bookingSchema = z
       .max(10)
       .default([])
       .refine((list) => new Set(list).size === list.length, 'Each interest can only appear once.'),
+    dietary: z
+      .array(z.enum(DIETARY_OPTIONS))
+      .min(1, 'Choose your dietary needs, or None.')
+      .max(DIETARY_OPTIONS.length)
+      .refine((list) => new Set(list).size === list.length, 'Each option can only appear once.'),
+    dietaryOther: z.string().trim().max(500).default(''),
     // A missing note is an empty one.
     notes: z.string().max(2000).default(''),
     gift: z.boolean().default(false),
@@ -108,14 +114,23 @@ const bookingSchema = z
       add(['dateFrom'], 'Choose a start date, or say your dates are flexible.');
     }
 
+    if (booking.dietary.includes('None') && booking.dietary.length > 1) {
+      add(['dietary'], 'None cannot be combined with other options.');
+    }
+    if (booking.dietary.includes('Other') && !booking.dietaryOther) {
+      add(['dietaryOther'], 'Tell us about your dietary needs or allergies.');
+    }
+
     if (booking.preferredChannel !== 'email' && booking.contact?.phone === undefined) {
       add(['contact', 'phone'], 'A phone number is needed for this contact method.');
     }
   })
-  // Only outbound trips have a free-text destination.
-  .transform(({ destination, ...booking }) =>
-    booking.direction === 'outbound' ? { ...booking, destination } : booking,
-  );
+  // Only outbound trips have a free-text destination, and only 'Other' keeps its dietary text.
+  .transform(({ destination, dietaryOther, ...booking }) => ({
+    ...booking,
+    ...(booking.direction === 'outbound' ? { destination } : {}),
+    ...(booking.dietary.includes('Other') ? { dietaryOther } : {}),
+  }));
 
 /** 5 booking requests per client per 10 minutes. Every POST counts, valid or not. */
 const limitBookings = rateLimit({ bucket: 'bookings', limit: 5, windowSeconds: 600 });

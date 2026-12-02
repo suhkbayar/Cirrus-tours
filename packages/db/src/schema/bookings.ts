@@ -35,6 +35,10 @@ export const bookings = pgTable(
     adults: integer('adults').notNull(),
     children: integer('children').notNull().default(0),
     interests: text('interests').array().notNull().default([]),
+    /** DIETARY_OPTIONS labels; empty only for requests made before the field existed. */
+    dietary: text('dietary').array().notNull().default([]),
+    /** Free text for the 'Other' dietary option. */
+    dietaryOther: text('dietary_other').notNull().default(''),
     notes: text('notes').notNull().default(''),
     gift: boolean('gift').notNull().default(false),
 

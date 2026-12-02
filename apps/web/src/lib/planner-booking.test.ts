@@ -12,6 +12,8 @@ const values = (overrides: Partial<PlannerBookingValues> = {}): PlannerBookingVa
   adults: 2,
   children: 1,
   interests: ['Hiking'],
+  dietary: ['Vegan'],
+  dietaryOther: 'Ignored without Other',
   notes: '  Slow pace, please.  ',
   gift: false,
   contact: { name: '  Ana  ', email: '  ana@example.com  ', phone: '   ' },
@@ -32,12 +34,20 @@ describe('buildPlannerBooking', () => {
       adults: 2,
       children: 1,
       interests: ['Hiking'],
+      dietary: ['Vegan'],
       notes: 'Slow pace, please.',
       gift: false,
       contact: { name: 'Ana', email: 'ana@example.com' },
       preferredChannel: 'email',
       gear: [{ id: 'rain-jacket', quantity: 2 }],
     });
+  });
+
+  it('sends trimmed dietary text only with Other', () => {
+    const booking = buildPlannerBooking(values({ dietary: ['Gluten-free', 'Other'], dietaryOther: '  No shellfish  ' }));
+
+    expect(booking.dietary).toEqual(['Gluten-free', 'Other']);
+    expect(booking.dietaryOther).toBe('No shellfish');
   });
 
   it('builds an inbound custom flexible booking without a tour or dates', () => {
