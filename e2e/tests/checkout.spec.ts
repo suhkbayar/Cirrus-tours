@@ -14,9 +14,9 @@ test('adds two gear items and checks out with hotel delivery', async ({ page }) 
   await expect(page).toHaveURL(/\/marketplace\/checkout$/);
 
   const form = page.locator('.checkout-form');
-  await form.getByLabel('Full name').fill(e2eName('Checkout'));
-  await form.getByLabel('Email').fill(e2eEmail());
-  await form.getByLabel('Phone').fill('+976 9911 2233');
+  await form.getByLabel('Full name', { exact: true }).fill(e2eName('Checkout'));
+  await form.getByLabel('Email', { exact: true }).fill(e2eEmail());
+  await form.getByLabel('Phone', { exact: true }).fill('+976 9911 2233');
 
   await form.getByRole('button', { name: 'Deliver to my hotel' }).click();
   await form.getByLabel('Hotel name and address').fill('E2E Test Hotel, Sukhbaatar Square, Ulaanbaatar');
