@@ -97,12 +97,13 @@ img { display: block; max-width: 100%; }
    Over a photo hero it is absolute and white (.site-header--hero); on light page tops it stays in
    flow, in ink, on the same colour as the section below it. */
 .site-header { position: relative; z-index: 5; background: transparent; }
-.site-header:has(+ main > .inner-hero:first-child) { background: #e2edf8; }
+.site-header:not(.site-header--hero):has(+ main > .inner-hero:first-child) { background: #e2edf8; }
 .site-header--hero { position: absolute; inset: 0 0 auto; color: white; }
 .header-inner { min-height: 81px; display: flex; align-items: center; justify-content: space-between; gap: 24px; border-bottom: 1px solid rgb(19 35 54 / 18%); }
 .site-header--hero .header-inner { border-bottom-color: rgb(255 255 255 / 31%); }
 /* The overlaid header covers the top of the photo hero, so its copy keeps clear of it. */
 .site-header--hero + main > .detail-hero:first-child { padding-top: 81px; }
+.site-header--hero + main > .inner-hero:first-child { padding-top: calc(81px + clamp(44px, 6.2vw, 86px)); }
 .brand { display: inline-flex; align-items: center; gap: 9px; width: fit-content; flex-shrink: 0; }
 .brand-crop {
   position: relative;
@@ -310,7 +311,7 @@ html:has(.reels) { scroll-snap-type: y proximity; }
 }
 @keyframes reels-nudge { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(-3px); } }
 
-/* New Year gift: a winter-night panel with two fanned gift cards and a light snowfall. */
+/* New Year gift: a full-bleed winter-night band with two fanned gift cards and a light snowfall. */
 .new-year-panel {
   position: relative;
   isolation: isolate;
@@ -319,8 +320,7 @@ html:has(.reels) { scroll-snap-type: y proximity; }
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
   gap: clamp(36px, 5vw, 84px);
-  padding: clamp(52px, 6.5vw, 96px) clamp(24px, 5.5vw, 84px);
-  border-radius: 36px;
+  padding: clamp(64px, 8.2vw, 124px) max(var(--gutter), calc((100% - 1320px) / 2));
   background:
     radial-gradient(55% 75% at 88% 8%, #5aa8e44d, transparent 68%),
     radial-gradient(45% 60% at 70% 100%, #9fd2f41f, transparent 70%),
@@ -525,27 +525,21 @@ html:has(.reels) { scroll-snap-type: y proximity; }
 .inner-hero .eyebrow { margin-bottom: 12px; color: var(--blue); }
 .inner-hero p:not(.eyebrow), .detail-hero p:not(.eyebrow) { max-width: 52ch; margin-top: 15px; font-size: clamp(1rem, 1.55vw, 1.16rem); line-height: 1.55; }
 .inner-hero p:not(.eyebrow) { color: var(--muted); }
-.inner-hero--marketplace { position: relative; isolation: isolate; }
+.inner-hero--marketplace { position: relative; isolation: isolate; color: white; }
+/* The photo fills the whole banner under the overlaid header; navy shades at the top (navigation) and on the copy side keep the white text readable over the clouds. */
 .inner-hero--marketplace::before {
   content: '';
   position: absolute;
   z-index: -1;
-  inset: 0 0 0 54%;
-  background: url('/photos/terelj-turtle-rock.webp') left top / cover no-repeat;
-  mask-image: linear-gradient(to right, transparent, rgb(0 0 0 / 20%) 24%, black 60%);
+  inset: 0;
+  background:
+    linear-gradient(rgb(11 26 43 / 45%), transparent 180px),
+    linear-gradient(90deg, rgb(11 26 43 / 62%), rgb(11 26 43 / 34%) 55%, rgb(11 26 43 / 8%)),
+    url('/photos/terelj-turtle-rock.webp') center 30% / cover no-repeat;
 }
-@media (max-width: 960px) {
-  .inner-hero--marketplace {
-    --marketplace-photo-height: clamp(180px, 54vw, 272px);
-    padding-bottom: var(--marketplace-photo-height);
-  }
-  .inner-hero--marketplace::before {
-    inset: auto 0 0;
-    height: var(--marketplace-photo-height);
-    background-position: center top;
-    mask-image: linear-gradient(to bottom, transparent, rgb(0 0 0 / 78%) 8%, black 20%);
-  }
-}
+.inner-hero--marketplace .eyebrow { color: var(--sky-light); }
+.inner-hero--marketplace h1 { text-shadow: 0 2px 24px rgb(11 26 43 / 35%); }
+.inner-hero--marketplace p:not(.eyebrow) { color: #e3eef8; }
 .catalog { position: relative; margin-top: -31px; padding-bottom: clamp(64px, 8vw, 110px); }
 .catalog-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-block: 22px 15px; color: var(--muted); }
 .catalog-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -1049,6 +1043,7 @@ html:has(.itinerary-gallery[open], .gear-preview[open]) { overflow: hidden; }
   .itinerary-gallery-stage { height: auto; max-height: min(52dvh, 460px); aspect-ratio: 4 / 3; }
   .header-inner { min-height: 67px; gap: 12px; }
   .site-header--hero + main > .detail-hero:first-child { padding-top: 67px; }
+  .site-header--hero + main > .inner-hero:first-child { padding-top: calc(67px + clamp(44px, 6.2vw, 86px)); }
   .hero { min-height: max(715px, min(870px, 100svh)); }
   .hero-inner { padding-top: 108px; padding-bottom: 20px; }
   .hero-photo img { object-position: 59% center; }
@@ -1077,7 +1072,7 @@ html:has(.itinerary-gallery[open], .gear-preview[open]) { overflow: hidden; }
   .destination-photo { aspect-ratio: 2.2; }
   .destination-route-active { stroke-width: 3.5; }
   .guide-layout { grid-template-columns: 1fr; }
-  .new-year-panel { grid-template-columns: 1fr; border-radius: 28px; }
+  .new-year-panel { grid-template-columns: 1fr; }
   .new-year-copy h2 { max-width: 14ch; }
   .footer-main { flex-wrap: wrap; }
 }
@@ -1106,7 +1101,6 @@ html:has(.itinerary-gallery[open], .gear-preview[open]) { overflow: hidden; }
   .itinerary li { padding-left: 24px; }
   .itinerary-stop { grid-template-columns: 1fr; gap: 5px; }
   .gift-selection .catalog-grid { grid-template-columns: 1fr; }
-  .new-year-panel { padding-inline: 20px; }
   .gift-cards { width: calc(100% - 28px); }
   .new-year-countdown { font-size: .82rem; }
 }

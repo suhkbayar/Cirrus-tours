@@ -364,7 +364,7 @@ function NewYearGift({ tours }: { tours: TourDTO[] }) {
   if (!frontGift || !backGift) return null;
 
   return (
-    <section className="shell new-year section-space" id="new-year-gift" aria-labelledby="new-year-title" data-scroll-section>
+    <section className="new-year" id="new-year-gift" aria-labelledby="new-year-title" data-scroll-section>
       <div className="new-year-panel" data-reveal>
         <div className="new-year-snow" aria-hidden="true">
           {snowflakes.map((flake, index) => (

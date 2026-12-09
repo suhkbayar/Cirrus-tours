@@ -12,7 +12,7 @@ import { useItineraryMotion, useItineraryPhotoMotion } from './motion';
 import { useTourHeroMotion } from './tour-transition';
 import { giftTours, lengths, photos, readFilters, regions, type ItineraryStop } from './travel';
 
-/** `photoHero`: the page opens with a dark photo hero (.detail-hero) that the header overlays. */
+/** `photoHero`: the page opens with a dark photo hero (.detail-hero, or a photo .inner-hero) that the header overlays. */
 export function Page({ title, photoHero = false, children }: { title: string; photoHero?: boolean; children: ReactNode }) {
   useEffect(() => {
     const originalTitle = document.title;

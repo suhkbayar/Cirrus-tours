@@ -23,7 +23,7 @@ export function MarketplacePage() {
   const { count, totalCents } = summarizeCart(cart, gear);
 
   return (
-    <Page title="Marketplace">
+    <Page title="Marketplace" photoHero>
       <section className="inner-hero inner-hero--marketplace">
         <div className="shell">
           <p className="eyebrow"><ShoppingBag size={16} aria-hidden="true" /> Marketplace</p>
