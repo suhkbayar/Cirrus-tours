@@ -102,14 +102,17 @@ img { display: block; max-width: 100%; }
    Over a photo hero it is fixed (.site-header--hero); on light page tops it is sticky. It never
    scrolls away and never gets a background of its own. Its colour follows what is behind it:
    white over photos and dark sections (.site-header--on-dark), ink otherwise (set from Header). */
-.site-header { position: sticky; top: 0; z-index: 10; background: transparent; color: var(--ink); transition: background-color .25s ease, color .25s ease; }
+.site-header { position: sticky; top: 0; z-index: 10; background: transparent; color: var(--ink); transition: background-color .25s ease, color .25s ease, box-shadow .25s ease, backdrop-filter .25s ease; }
 .site-header:not(.site-header--hero, .site-header--scrolled):has(+ main > .inner-hero:first-child) { background: #e2edf8; }
 .site-header--hero { position: fixed; inset: 0 0 auto; }
 .site-header--on-dark { color: white; }
 .header-inner { min-height: 81px; display: flex; align-items: center; justify-content: space-between; gap: 24px; border-bottom: 1px solid rgb(19 35 54 / 18%); transition: border-color .25s ease; }
 .site-header--on-dark .header-inner { border-bottom-color: rgb(255 255 255 / 31%); }
-/* Scrolled, the hairline would cut across the content, so it goes; a soft shadow keeps white text legible over busy photos. */
+/* Scrolled, it turns into light glass: the content behind blurs under a faint tint in the same tone,
+   so the logo and links stay legible without a solid bar. The hairline gives way to a soft edge. */
 .site-header--scrolled .header-inner { border-bottom-color: transparent; }
+.site-header--scrolled { background: rgb(244 247 250 / 38%); box-shadow: inset 0 -1px 0 rgb(19 35 54 / 8%); -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); }
+.site-header--scrolled.site-header--on-dark { background: rgb(11 25 41 / 28%); box-shadow: inset 0 -1px 0 rgb(255 255 255 / 10%); }
 .site-header--scrolled.site-header--on-dark .navigation > a:not(.button) { text-shadow: 0 1px 10px rgb(5 15 28 / 55%); }
 /* The overlaid header covers the top of the photo hero, so its copy keeps clear of it. */
 .site-header--hero + main > .detail-hero:first-child { padding-top: 81px; }
