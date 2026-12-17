@@ -1,6 +1,6 @@
 import type { PhotoDTO, TourDTO } from '@cirrus/db/types';
 import { ArrowRight, ArrowUpRight, Menu, X } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { marketplaceEnabled } from './features';
 import { formatPrice } from './gear';
@@ -55,7 +55,7 @@ export function Brand({ stacked = false, linked = true, onLight = false }: { sta
   );
 }
 
-/** True once the page has scrolled off its top, when the header turns into a solid bar. */
+/** True once the page has scrolled off its top, when the header's colour starts to follow the content behind it. */
 function useScrolledPastTop() {
   const [scrolled, setScrolled] = useState(false);
 
@@ -69,21 +69,89 @@ function useScrolledPastTop() {
   return scrolled;
 }
 
+type Tone = 'light' | 'dark';
+
+/** Relative luminance (0 black – 1 white) and alpha of the `rgb()`/`rgba()` colours in a computed style value. */
+function colours(value: string) {
+  return [...value.matchAll(/rgba?\(([^)]+)\)/g)].map(([, inner]) => {
+    const [r, g, b, a = '1'] = inner.split(/[\s,/]+/).filter(Boolean);
+    const channel = (part: string) => {
+      const c = Number(part) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    };
+    return { luminance: 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b), alpha: Number(a) };
+  });
+}
+
+/**
+ * Whether the page behind one point is dark or light. Walks the stack under the point from the top
+ * down, skipping the header: a photo or video counts as dark (the site always shades them), otherwise
+ * the first mostly opaque background colour or gradient decides. Bare page background is light.
+ */
+function toneAt(header: HTMLElement, x: number, y: number): Tone {
+  for (const element of document.elementsFromPoint(x, y)) {
+    if (header.contains(element)) continue;
+    if (element instanceof HTMLImageElement || element instanceof HTMLVideoElement || element instanceof HTMLCanvasElement) return 'dark';
+    const style = getComputedStyle(element);
+    const layers = [...colours(style.backgroundImage), ...colours(style.backgroundColor)].filter((colour) => colour.alpha >= 0.5);
+    if (layers.length > 0) {
+      const average = layers.reduce((sum, colour) => sum + colour.luminance, 0) / layers.length;
+      return average < 0.4 ? 'dark' : 'light';
+    }
+  }
+  return 'light';
+}
+
+/** What is behind the header while `active`: sampled at three points across its middle, majority wins. */
+function useToneBehind(header: RefObject<HTMLElement | null>, active: boolean) {
+  const [tone, setTone] = useState<Tone>('light');
+
+  useEffect(() => {
+    if (!active) return;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const element = header.current;
+      if (!element) return;
+      const box = element.getBoundingClientRect();
+      const y = box.top + box.height / 2;
+      const dark = [0.15, 0.5, 0.85].filter((share) => toneAt(element, window.innerWidth * share, y) === 'dark').length;
+      setTone(dark >= 2 ? 'dark' : 'light');
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    measure();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+    };
+  }, [active, header]);
+
+  return tone;
+}
+
 /**
  * `overlay` lays the header over a dark photo hero (white text, the home page look).
  * Without it the same layout is drawn in ink for light page tops. The header always stays on
- * screen: once the page scrolls it becomes a solid light bar in ink, whatever it started as.
+ * screen and stays transparent: once the page scrolls, white or ink follows the content behind it.
  */
 export function Header({ home = false, overlay = home }: { home?: boolean; overlay?: boolean }) {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
+  const header = useRef<HTMLElement>(null);
   const scrolled = useScrolledPastTop();
+  const toneBehind = useToneBehind(header, scrolled);
+  const onDark = scrolled ? toneBehind === 'dark' : overlay;
   const close = () => setOpen(false);
 
   return (
-    <header className={'site-header' + (overlay ? ' site-header--hero' : '') + (scrolled ? ' site-header--solid' : '')}>
+    <header ref={header} className={'site-header' + (overlay ? ' site-header--hero' : '') + (scrolled ? ' site-header--scrolled' : '') + (onDark ? ' site-header--on-dark' : '')}>
       <div className="shell header-inner">
-        <Brand onLight={!overlay || scrolled} />
+        <Brand onLight={!onDark} />
         <button type="button" className="menu-toggle" aria-expanded={open} aria-controls="main-navigation" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(!open)}>
           {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
         </button>

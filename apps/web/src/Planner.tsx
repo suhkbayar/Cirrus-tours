@@ -9,7 +9,8 @@ import { useCatalog } from './catalog';
 import { createBooking, type BookingConfirmation, type BookingRequest } from './api/bookings';
 import { ApiError } from './api/client';
 import { formatPrice, recommendGear, seasonOf, type SeasonId } from './gear';
-import { setGearQuantity, summarizeCart, useGearCart } from './gear-cart';
+import { setGearQuantity, summarizeCart, useGearCart, type GearCart } from './gear-cart';
+import { marketplaceEnabled } from './features';
 import { departureDateRange, formatDepartureDate } from './lib/departures';
 import { buildPlannerBooking } from './lib/planner-booking';
 import { useSiteSettings } from './lib/site-settings';
@@ -63,12 +64,15 @@ function Stepper({ id, label, value, min, max, onChange }: { id?: string; label:
   );
 }
 
-const steps = [
+const allSteps = [
   { id: 'details', label: 'Trip details' },
   { id: 'gear', label: 'Travel gear' },
   { id: 'brief', label: 'Trip brief' },
 ] as const;
-type StepId = (typeof steps)[number]['id'];
+type StepId = (typeof allSteps)[number]['id'];
+/** The travel gear step sells marketplace items, so it is left out while the marketplace is hidden. */
+const steps = allSteps.filter((entry) => marketplaceEnabled || entry.id !== 'gear');
+const noGear: GearCart = {};
 type PreferredChannel = BookingRequest['preferredChannel'];
 type BookingFieldErrors = Record<string, string>;
 
@@ -147,7 +151,9 @@ function Planner({ query }: { query: URLSearchParams }) {
   const [dietaryOther, setDietaryOther] = useState('');
   const [dietaryError, setDietaryError] = useState('');
   const [dateError, setDateError] = useState(false);
-  const cart = useGearCart();
+  const storedCart = useGearCart();
+  // A cart left in this tab from before the marketplace was hidden must not be sent with the request.
+  const cart = marketplaceEnabled ? storedCart : noGear;
   /** Set once the details form is valid, so a reload on a later step falls back to the form. */
   const [detailsDone, setDetailsDone] = useState(false);
   const [status, setStatus] = useState('');
@@ -161,7 +167,8 @@ function Planner({ query }: { query: URLSearchParams }) {
   const [pendingFocusPath, setPendingFocusPath] = useState('');
   const location = useLocation();
   const navigate = useNavigate();
-  const requestedStep: StepId = (location.state as { step?: StepId } | null)?.step ?? 'details';
+  const stateStep: StepId = (location.state as { step?: StepId } | null)?.step ?? 'details';
+  const requestedStep: StepId = stateStep === 'gear' && !marketplaceEnabled ? 'brief' : stateStep;
   const step: StepId = detailsDone ? requestedStep : 'details';
   const [twoMonths, datePanel] = useFitsTwoMonths();
   const calendarId = useId();
@@ -303,7 +310,7 @@ function Planner({ query }: { query: URLSearchParams }) {
       return;
     }
     setDetailsDone(true);
-    goTo('gear');
+    goTo(marketplaceEnabled ? 'gear' : 'brief');
   }
 
   const draft = [
@@ -316,7 +323,7 @@ function Planner({ query }: { query: URLSearchParams }) {
       interests.length > 0 && 'Interests: ' + interests.join(', '),
     'Dietary needs / allergies: ' + (dietaryText || 'Not given'),
     notes.trim() && 'Notes: ' + notes.trim(),
-    'Travel gear: ' + (cartItems.length > 0 ? `${gearText} (${formatPrice(cartTotalCents)})` : 'None'),
+    marketplaceEnabled && 'Travel gear: ' + (cartItems.length > 0 ? `${gearText} (${formatPrice(cartTotalCents)})` : 'None'),
   ].filter(Boolean).join('\n');
 
   async function copyDraft() {
@@ -664,7 +671,7 @@ function Planner({ query }: { query: URLSearchParams }) {
               <h2>How it works</h2>
               <ol className="planner-steps">
                 <li><span>1</span>Tell us where, when and who’s coming.</li>
-                <li><span>2</span>Add any travel gear you’d like, then send us your trip brief.</li>
+                <li><span>2</span>{marketplaceEnabled ? 'Add any travel gear you’d like, then send us your trip brief.' : 'Add your contact details and send us your trip brief.'}</li>
                 <li><span>3</span>We shape the route, stays and pace with you.</li>
               </ol>
             </section>
@@ -785,7 +792,7 @@ function Planner({ query }: { query: URLSearchParams }) {
                   {email && <a className="button button--outline" href={'mailto:' + email + '?subject=' + encodeURIComponent('Cirrus Tours trip enquiry') + '&body=' + encodeURIComponent(draft)}>Open email draft <ArrowUpRight size={17} aria-hidden="true" /></a>}
                 </div>
                 <div className="brief-back">
-                  <button type="button" className="text-link" onClick={() => navigate(-1)}><ArrowLeft size={16} aria-hidden="true" /> Back to travel gear</button>
+                  <button type="button" className="text-link" onClick={() => navigate(-1)}><ArrowLeft size={16} aria-hidden="true" /> {marketplaceEnabled ? 'Back to travel gear' : 'Back to trip details'}</button>
                 </div>
               </>
             )}
