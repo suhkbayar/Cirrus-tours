@@ -1,0 +1,105 @@
+.legal-page {
+  max-width: 72ch;
+  padding-block: clamp(44px, 7vw, 94px);
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.legal-page h1 {
+  margin: 0 0 0.35em;
+  font-size: clamp(2rem, 4.6vw, 3.4rem);
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.legal-page h2 {
+  margin: 2.4em 0 0.55em;
+  font-size: clamp(1.35rem, 2.4vw, 1.6rem);
+  line-height: 1.2;
+}
+
+.legal-page p,
+.legal-page ul,
+.legal-page ol {
+  max-width: 72ch;
+  margin-block: 0 1em;
+}
+
+.legal-page ul,
+.legal-page ol {
+  padding-inline-start: 1.35rem;
+}
+
+.legal-page ul {
+  list-style: disc;
+}
+
+.legal-page ol {
+  list-style: decimal;
+}
+
+.legal-page li + li {
+  margin-top: 0.45em;
+}
+
+.legal-page a {
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 0.14em;
+}
+
+.legal-page .legal-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 1.1rem;
+  margin-bottom: 2.2rem;
+  font-size: 1rem;
+}
+
+.legal-page .legal-updated {
+  margin-bottom: 2.4rem;
+  color: var(--muted);
+}
+
+.legal-page section + section {
+  margin-top: 0.5rem;
+}
+
+.legal-page .legal-table {
+  max-width: 100%;
+  margin: 1.3rem 0 1.2rem;
+  overflow-x: auto;
+}
+
+.legal-page table {
+  width: 100%;
+  min-width: 38rem;
+  border-collapse: collapse;
+  line-height: 1.45;
+}
+
+.legal-page th,
+.legal-page td {
+  border: 1px solid color-mix(in srgb, var(--muted) 45%, transparent);
+  padding: 0.8rem 0.9rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.legal-page th {
+  background: color-mix(in srgb, var(--muted) 10%, transparent);
+  font-weight: 700;
+}
+
+.legal-tbd {
+  background: #fff2a8;
+  border-radius: 0.2em;
+  color: inherit;
+  padding: 0 0.2em;
+}
+
+@media (max-width: 42rem) {
+  .legal-page table {
+    min-width: 34rem;
+  }
+}

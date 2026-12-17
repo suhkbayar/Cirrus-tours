@@ -31,7 +31,7 @@
 
 .review-card-heading { display: flex; justify-content: space-between; gap: 16px; }
 .review-card-heading h3 { font-size: 1.05rem; }
-.review-meta { display: flex; align-items: center; gap: 6px; margin-top: 5px; color: var(--muted); font-size: .86rem; }
+.review-meta { display: flex; align-items: center; gap: 6px; margin-top: 5px; color: var(--muted); font-size: .9rem; }
 .review-card-stars { flex: none; color: #d89018; letter-spacing: .06em; white-space: nowrap; }
 .review-card-stars > span { color: #d7dee6; }
 .review-copy p { line-height: 1.72; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -66,8 +66,8 @@
 .review-form input, .review-form select, .review-form textarea { width: 100%; min-width: 0; min-height: 46px; padding: 10px 11px; border: 1px solid #b6c8dc; border-radius: 9px; background: #f9fbfd; color: var(--ink); font-size: 1rem; font-weight: 400; }
 .review-form textarea { resize: vertical; }
 .review-form :is(input, select, textarea)[aria-invalid='true'], .review-rating[aria-invalid='true'] { border-color: #b42318; }
-.review-field-error { color: #b42318; font-size: .84rem; font-weight: 500; }
-.review-counter { justify-self: end; color: var(--muted); font-size: .79rem; font-weight: 500; }
+.review-field-error { color: #b42318; font-size: .88rem; font-weight: 500; }
+.review-counter { justify-self: end; color: var(--muted); font-size: .84rem; font-weight: 500; }
 .review-rating { display: grid; align-content: start; gap: 7px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .review-rating legend { margin-bottom: 7px; padding: 0; font-size: .92rem; font-weight: 650; }
 .review-stars { display: flex; width: fit-content; }
@@ -155,7 +155,7 @@
 /* Seen reviews stay filled; the active one is full unless GSAP is filling it over the slide's time. */
 .review-stage-progress button[data-seen='true'] span, .review-stage-progress button[aria-current='true'] span { transform: scaleX(1); }
 .review-stage-progress button:hover i { background: rgb(255 255 255 / 45%); }
-.review-stage-count { min-width: 64px; color: rgb(255 255 255 / 72%); font-size: .86rem; font-variant-numeric: tabular-nums; text-align: center; }
+.review-stage-count { min-width: 64px; color: rgb(255 255 255 / 72%); font-size: .9rem; font-variant-numeric: tabular-nums; text-align: center; }
 .review-stage-button { display: grid; place-items: center; width: 46px; height: 46px; flex: none; border: 1px solid rgb(255 255 255 / 40%); border-radius: 50%; background: rgb(17 36 57 / 30%); color: white; backdrop-filter: blur(9px); cursor: pointer; transition: background-color .2s, color .2s, border-color .2s; }
 .review-stage-button:hover, .review-stage-button:focus-visible { background: white; border-color: white; color: var(--ink); }
 @media (max-width: 600px) {

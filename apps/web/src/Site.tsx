@@ -2,6 +2,7 @@ import type { PhotoDTO, TourDTO } from '@cirrus/db/types';
 import { ArrowRight, ArrowUpRight, Menu, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
+import { marketplaceEnabled } from './features';
 import { formatPrice } from './gear';
 import { regions } from './travel';
 import { captureTourCard } from './tour-transition';
@@ -54,19 +55,35 @@ export function Brand({ stacked = false, linked = true, onLight = false }: { sta
   );
 }
 
+/** True once the page has scrolled off its top, when the header turns into a solid bar. */
+function useScrolledPastTop() {
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 8);
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    return () => window.removeEventListener('scroll', update);
+  }, []);
+
+  return scrolled;
+}
+
 /**
  * `overlay` lays the header over a dark photo hero (white text, the home page look).
- * Without it the same layout is drawn in ink for light page tops.
+ * Without it the same layout is drawn in ink for light page tops. The header always stays on
+ * screen: once the page scrolls it becomes a solid light bar in ink, whatever it started as.
  */
 export function Header({ home = false, overlay = home }: { home?: boolean; overlay?: boolean }) {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
+  const scrolled = useScrolledPastTop();
   const close = () => setOpen(false);
 
   return (
-    <header className={'site-header' + (overlay ? ' site-header--hero' : '')}>
+    <header className={'site-header' + (overlay ? ' site-header--hero' : '') + (scrolled ? ' site-header--solid' : '')}>
       <div className="shell header-inner">
-        <Brand onLight={!overlay} />
+        <Brand onLight={!overlay || scrolled} />
         <button type="button" className="menu-toggle" aria-expanded={open} aria-controls="main-navigation" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(!open)}>
           {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
         </button>
@@ -84,7 +101,7 @@ export function Header({ home = false, overlay = home }: { home?: boolean; overl
           ) : (
             <Link key={id} to={'/#' + id} onClick={close}>{label}</Link>
           ))}
-          <NavLink onClick={close} to="/marketplace">Marketplace</NavLink>
+          {marketplaceEnabled && <NavLink onClick={close} to="/marketplace">Marketplace</NavLink>}
           <NavLink onClick={close} to="/about">About us</NavLink>
           <Link onClick={close} className="button header-cta" to={pathname === '/plan' ? '/tours' : '/plan'}>
             {pathname === '/plan' ? 'Explore tours' : 'Plan a trip'} <ArrowUpRight size={16} aria-hidden="true" />
@@ -109,7 +126,7 @@ export function Footer() {
             <Link to="/#destinations">Destinations</Link>
             <Link to="/#travel-guide">Travel guide</Link>
             <Link to="/#travel-reviews">Reviews</Link>
-            <Link to="/marketplace">Marketplace</Link>
+            {marketplaceEnabled && <Link to="/marketplace">Marketplace</Link>}
             <Link to="/gift">Gift a journey</Link>
             <Link to="/about">About us</Link>
           </nav>
@@ -117,7 +134,11 @@ export function Footer() {
         </div>
         <div className="footer-bottom">
           <span>© {new Date().getFullYear()} Cirrus Tours</span>
-          <Link to="/photo-credits">Photo credits</Link>
+          <nav className="footer-legal" aria-label="Legal">
+            <Link to="/privacy">Privacy policy</Link>
+            <Link to="/terms">Terms &amp; conditions</Link>
+            <Link to="/cancellation-policy">Cancellation &amp; refund policy</Link>
+          </nav>
         </div>
       </div>
     </footer>

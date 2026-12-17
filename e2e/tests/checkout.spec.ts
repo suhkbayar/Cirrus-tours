@@ -1,5 +1,9 @@
 import { e2eEmail, e2eName, expect, localDateIn, ORDER_REFERENCE, test } from '../helpers';
 
+// The marketplace is hidden from the site until VITE_MARKETPLACE=on (apps/web/src/features.ts). Run this
+// with the same variable set for the dev server and the test process.
+test.skip(process.env.VITE_MARKETPLACE !== 'on', 'Marketplace is switched off (VITE_MARKETPLACE).');
+
 test('adds two gear items and checks out with hotel delivery', async ({ page }) => {
   await page.goto('/marketplace');
 

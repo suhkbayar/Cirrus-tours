@@ -237,48 +237,19 @@ export function GiftPage() {
   );
 }
 
-const credits = [
-  { title: 'Khongoryn Els sand dunes', file: 'Khongoryn_Els_sand_dunes.jpg', author: 'Zoharby', license: 'CC BY-SA 3.0', licensePath: 'licenses/by-sa/3.0' },
-  { title: 'Mongolian Man and his Eagle', file: 'Mongolian_Man_and_his_Eagle.jpg', author: 'NuclearApples', license: 'CC BY-SA 4.0', licensePath: 'licenses/by-sa/4.0' },
-  { title: 'Lake Khövsgöl 01', file: 'Lake_Khövsgöl_01.jpg', author: 'Bernard Gagnon', license: 'CC0 1.0', licensePath: 'publicdomain/zero/1.0' },
-  { title: 'Mongolian Ger', file: 'Mongolian_Ger.jpg', author: 'Mark Fischer', license: 'CC BY-SA 2.0', licensePath: 'licenses/by-sa/2.0' },
-  { title: 'Mongolia yurt and a beautiful sunset', file: 'Mongolia_yurt_and_a_beautiful_sunset.jpg', author: 'Yumjirdulam0501', license: 'CC0 1.0', licensePath: 'publicdomain/zero/1.0' },
-  { title: 'Naadam 2023 – Horse racing 10', file: 'Naadam_2023_-_Horse_racing_10.jpg', author: 'Bernard Gagnon', license: 'CC0 1.0', licensePath: 'publicdomain/zero/1.0' },
-  { title: 'Terelj-Gorkhi steppe', file: 'Terelj-Gorkhi_steppe.jpg', author: 'P.Lechien', license: 'CC0 1.0', licensePath: 'publicdomain/zero/1.0' },
-  { title: 'Erdene-Zuu', file: 'Erdene-Zuu.jpg', author: 'Frithjof Spangenberg', license: 'CC BY-SA 2.5', licensePath: 'licenses/by-sa/2.5' },
-  { title: 'Khongoryn Els 01', file: 'Khongoryn_Els_01.jpg', author: 'Bernard Gagnon', license: 'CC0 1.0', licensePath: 'publicdomain/zero/1.0' },
-  { title: 'Yolyn Am 02', file: 'Yolyn_Am_02.jpg', author: 'Bernard Gagnon', license: 'CC0 1.0', licensePath: 'publicdomain/zero/1.0' },
-  { title: 'Bayanzag (Flaming Cliffs)', file: 'Bayanzag_(Flaming_Cliffs).jpg', author: 'Richard Mortel', license: 'CC BY 2.0', licensePath: 'licenses/by/2.0' },
-  { title: 'Panaromic view of Ulaanbaatar from Zaisan', file: 'Panaromic_view_of_Ulaanbaatar_from_Zaisan.jpg', author: 'Ts. Yesui', license: 'CC0 1.0', licensePath: 'publicdomain/zero/1.0' },
-  { title: 'Olgiy1111 01', file: 'Olgiy1111_01.jpg', author: 'Alexandr frolov', license: 'CC BY-SA 4.0', licensePath: 'licenses/by-sa/4.0' },
-  { title: 'Lake Khövsgöl 02', file: 'Lake_Khövsgöl_02.jpg', author: 'Bernard Gagnon', license: 'CC0 1.0', licensePath: 'publicdomain/zero/1.0' },
-  { title: 'Market in Mörön 01', file: 'Market_in_Mörön_01.jpg', author: 'Bernard Gagnon', license: 'CC0 1.0', licensePath: 'publicdomain/zero/1.0' },
-  { title: 'Turtle Rock, Terelj National Park, Mongolia', file: 'Turtle_Rock,_Terelj_National_Park,_Mongolia_(48810785846).jpg', author: 'Dan Nevill', license: 'CC BY 2.0', licensePath: 'licenses/by/2.0' },
-  { title: 'Mongolian Landscape with Clouds', file: 'Mongolian_Landscape_with_Clouds_(23155936319)_(3).jpg', author: 'Bernd Thaller', license: 'CC BY 2.0', licensePath: 'licenses/by/2.0' },
-  { title: 'Cirrus clouds Haukipudas Oulu 20170611', file: 'Cirrus_clouds_Haukipudas_Oulu_20170611.jpg', author: 'Estormiz', license: 'CC0 1.0', licensePath: 'publicdomain/zero/1.0' },
-  { title: 'Two brothers lead a herd of horses across a river in Western Mongolia', file: 'Two_brothers_lead_a_herd_of_horses_across_a_river_in_Western_Mongolia.jpg', author: 'Bfreeproductions', license: 'CC BY-SA 4.0', licensePath: 'licenses/by-sa/4.0' },
-  { title: 'Offroad-Bus in der Mongolischen Steppe, Kreis Binder, Provinz Chentii', file: 'Offroad-Bus_in_der_Mongolischen_Steppe,_Kreis_Binder,_Provinz_Chentii.jpg', author: 'GerritR', license: 'CC BY-SA 4.0', licensePath: 'licenses/by-sa/4.0' },
-];
-
-export function CreditsPage() {
-  return (
-    <Page title="Photo credits">
-      <section className="shell credits-page">
-        <h1>Photo credits</h1>
-        <p>Photographs from Wikimedia Commons, resized and converted to WebP. The site crops some images to fit the layout.</p>
-        <ul>
-          {credits.map((item) => (
-            <li key={item.file}>
-              <a href={'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(item.file)}>{item.title}</a> by {item.author} · <a href={'https://creativecommons.org/' + item.licensePath + '/'}>{item.license}</a>
-            </li>
-          ))}
-        </ul>
-      </section>
-    </Page>
-  );
-}
-
+/**
+ * Unknown paths get a real 404 from Vercel (vercel.json); a well-formed but unknown tour URL is still served
+ * as the app with 200, so the page also asks search engines not to index it.
+ */
 export function NotFoundPage() {
+  useEffect(() => {
+    const robots = document.createElement('meta');
+    robots.name = 'robots';
+    robots.content = 'noindex';
+    document.head.append(robots);
+    return () => robots.remove();
+  }, []);
+
   return (
     <Page title="Page not found">
       <section className="shell empty-state not-found">
