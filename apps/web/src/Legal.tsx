@@ -134,6 +134,11 @@ export function PrivacyPage() {
             choices that help the site work; they are not used for advertising or analytics.
           </p>
           <p>
+            Some tour pages offer a 360° view from Google Street View. It loads only when you open it. Google then receives your IP
+            address and browser details and may set its own cookies, under{' '}
+            <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Google's privacy policy</a>.
+          </p>
+          <p>
             We may update this policy when our services or legal obligations change. The date at the top will show when the current
             version was last updated. For questions, contact us at{' '}
             <mark className="legal-tbd">[TBD: contact email]</mark> or use the{' '}

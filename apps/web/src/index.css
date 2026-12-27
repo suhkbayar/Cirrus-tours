@@ -701,6 +701,27 @@ html:has(.reels) { scroll-snap-type: y proximity; }
   transition: background-color .2s, color .2s;
 }
 .itinerary-photo-open:is(:hover, :focus-visible) > span { background: var(--sky); color: var(--ink); }
+/* Beside the enlarge icon, above the button that covers the whole photo. */
+.itinerary-panorama-open {
+  position: absolute;
+  z-index: 5;
+  top: 11px;
+  right: 56px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 37px;
+  padding: 0 13px 0 10px;
+  border: 1px solid #f3f8ff80;
+  border-radius: 999px;
+  background: #112337c9;
+  color: white;
+  font-size: .88rem;
+  font-weight: 650;
+  transition: background-color .2s, color .2s;
+}
+.itinerary-panorama-open:is(:hover, :focus-visible) { background: var(--sky); color: var(--ink); }
+.itinerary-panorama-open:focus-visible { outline-color: var(--sky); outline-offset: 2px; }
 
 html:has(.itinerary-gallery[open], .gear-preview[open]) { overflow: hidden; }
 .itinerary-gallery {
@@ -738,6 +759,9 @@ html:has(.itinerary-gallery[open], .gear-preview[open]) { overflow: hidden; }
 .itinerary-gallery-caption strong { font-size: clamp(.9rem, 2vw, 1.2rem); font-weight: 650; }
 .itinerary-gallery-controls { display: flex; align-items: center; gap: clamp(5px, 1.7vw, 14px); flex-shrink: 0; }
 .itinerary-gallery-count { min-width: 3.8ch; color: #dae7f5; font-size: .88rem; text-align: center; font-variant-numeric: tabular-nums; }
+.panorama { width: min(1280px, calc(100% - 24px)); overflow: hidden; }
+.panorama-panel { display: flex; flex-direction: column; height: min(820px, calc(100dvh - 26px)); }
+.panorama-frame { flex: 1; width: 100%; min-height: 0; border: 0; background: #0a1422; }
 .gallery-control {
   display: grid;
   place-items: center;
@@ -1056,6 +1080,8 @@ html:has(.itinerary-gallery[open], .gear-preview[open]) { overflow: hidden; }
   .itinerary-photo--mobile { display: block; position: sticky; z-index: 3; top: calc(var(--header-h) + 10px); margin-top: 18px; }
   .itinerary-photo--mobile .itinerary-photo-view { aspect-ratio: 2.25; max-height: min(24svh, 190px); }
   .itinerary-photo--mobile figcaption { inset: auto 12px 11px; font-size: .9rem; }
+  .panorama { width: 100%; height: 100dvh; max-height: none; border: 0; border-radius: 0; }
+  .panorama-panel { height: 100%; padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom); }
   .itinerary-gallery-stage { height: auto; max-height: min(52dvh, 460px); aspect-ratio: 4 / 3; }
   :root { --header-h: 67px; }
   .header-inner { min-height: 67px; gap: 12px; }

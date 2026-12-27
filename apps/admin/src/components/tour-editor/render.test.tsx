@@ -33,6 +33,7 @@ const day = (n: number) => ({
   driveMn: null,
   meals: [],
   photoId: null,
+  panoramaUrl: null,
 });
 
 const tour: AdminTour = {

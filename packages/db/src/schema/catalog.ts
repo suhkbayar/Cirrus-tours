@@ -125,6 +125,8 @@ export const tourDays = pgTable(
     meals: text('meals').array().notNull().default([]),
 
     photoId: uuid('photo_id').references(() => tourPhotos.id, { onDelete: 'set null' }),
+    /** Google Street View embed address (see `panoramaEmbedUrl` in types.ts), null when the day has no 360° view. */
+    panoramaUrl: text('panorama_url'),
   },
   (t) => [
     uniqueIndex('tour_days_tour_id_position_idx').on(t.tourId, t.position),

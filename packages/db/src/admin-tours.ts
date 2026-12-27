@@ -19,6 +19,7 @@ import {
   MEALS,
   REGIONS,
   SEASONS,
+  panoramaEmbedUrl,
   type InclusionDTO,
   type Meal,
   type RegionId,
@@ -128,6 +129,8 @@ export type AdminTourDay = {
   meals: Meal[];
   /** One of this tour's photos, or null. */
   photoId: string | null;
+  /** Google Street View embed address, or null. */
+  panoramaUrl: string | null;
 };
 
 export type AdminDeparture = {
@@ -229,6 +232,18 @@ export const tourDayInputSchema = z.object({
   driveMn: optionalText(200),
   meals: z.array(z.enum(MEALS)).max(3).default([]),
   photoId: z.uuid().nullable().default(null),
+  panoramaUrl: z
+    .string()
+    .trim()
+    .max(4000)
+    .nullable()
+    .default(null)
+    .transform((value, context) => {
+      if (!value) return null;
+      const url = panoramaEmbedUrl(value);
+      if (!url) context.addIssue({ code: 'custom', message: 'Paste the Street View code from Google Maps: Share → Embed a map' });
+      return url;
+    }),
 });
 
 /**
@@ -497,6 +512,7 @@ function toAdminTour(row: TourRow): AdminTour {
       driveMn: day.driveMn,
       meals: day.meals.filter(isMeal),
       photoId: day.photoId,
+      panoramaUrl: day.panoramaUrl,
     })),
     departures: [...row.departures].sort((a, b) => a.startDate.localeCompare(b.startDate)).map(toAdminDeparture),
   };
@@ -557,6 +573,7 @@ const dayColumns = (day: TourDayInput, position: number) => ({
   driveMn: day.driveMn,
   meals: day.meals,
   photoId: day.photoId,
+  panoramaUrl: day.panoramaUrl,
 });
 
 /** A statement that aborts the whole batch (division by zero) unless `condition` holds. */
@@ -849,6 +866,7 @@ export async function duplicateTour(id: string): Promise<AdminTour> {
             driveMn: day.driveMn,
             meals: day.meals,
             photoId: day.photoId ? (photoIdMap.get(day.photoId) ?? null) : null,
+            panoramaUrl: day.panoramaUrl,
           })),
         ),
       );

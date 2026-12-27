@@ -160,13 +160,14 @@ describe('toTourDTO', () => {
       driveMn: null,
       meals: [] as string[],
       photoId: null as string | null,
+      panoramaUrl: null as string | null,
     };
     const dto = toTourDTO(
       tourRow({
         photos,
         itineraryDays: [
           { ...day, id: 'd2', position: 1, daysLabelEn: 'Day 3', meals: ['dinner', 'bogus'], photoId: 'missing' },
-          { ...day, id: 'd1', position: 0, photoId: 'p1', overnightEn: 'Ger camp', driveEn: '300 km', meals: ['breakfast'] },
+          { ...day, id: 'd1', position: 0, photoId: 'p1', overnightEn: 'Ger camp', driveEn: '300 km', meals: ['breakfast'], panoramaUrl: 'https://www.google.com/maps/embed?pb=x' },
         ],
       }),
     );
@@ -180,6 +181,7 @@ describe('toTourDTO', () => {
         overnight: 'Ger camp',
         drive: '300 km',
         meals: ['breakfast'],
+        panoramaUrl: 'https://www.google.com/maps/embed?pb=x',
       },
       {
         days: 'Day 3',
@@ -190,6 +192,7 @@ describe('toTourDTO', () => {
         overnight: null,
         drive: null,
         meals: ['dinner'],
+        panoramaUrl: null,
       },
     ]);
   });

@@ -64,6 +64,13 @@
       "when": 1796221210127,
       "tag": "0008_booking_dietary",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798357248143,
+      "tag": "0009_tour_day_panorama",
+      "breakpoints": true
     }
   ]
 }

@@ -45,7 +45,9 @@ export default function DayCard({ day, index, count, photos, errors, onChange, o
   const hasMnError = TEXT_KEYS.some((key) => errorFor(key, 'mn'));
   const [lang, setLang] = useErrorLang('en', hasEnError ? 'error' : undefined, hasMnError ? 'error' : undefined);
 
-  const hasError = hasEnError || hasMnError;
+  const panoramaId = fieldDomId(`${prefix}.panoramaUrl`);
+  const panoramaError = fieldError(errors, `${prefix}.panoramaUrl`);
+  const hasError = hasEnError || hasMnError || Boolean(panoramaError);
   // A field with an error must be visible, so a collapsed card opens.
   useEffect(() => {
     if (hasError) setOpen(true);
@@ -200,6 +202,31 @@ export default function DayCard({ day, index, count, photos, errors, onChange, o
               ))}
             </select>
           </div>
+        </div>
+
+        <div>
+          <label htmlFor={panoramaId} className={labelClass}>
+            360° view (Google Street View)
+          </label>
+          <input
+            id={panoramaId}
+            type="text"
+            value={day.panoramaUrl}
+            onChange={(event) => onChange({ panoramaUrl: event.target.value })}
+            placeholder={'<iframe src="https://www.google.com/maps/embed?pb=…'}
+            autoComplete="off"
+            spellCheck={false}
+            aria-invalid={panoramaError ? true : undefined}
+            aria-describedby={panoramaError ? `${panoramaId}-hint ${panoramaId}-error` : `${panoramaId}-hint`}
+            className={`${inputClass} mt-1.5`}
+          />
+          {panoramaError && (
+            <p id={`${panoramaId}-error`} className="mt-1 text-sm text-red-700">{panoramaError}</p>
+          )}
+          <p id={`${panoramaId}-hint`} className="mt-1 text-xs text-muted">
+            Optional. In Google Maps open Street View at the place, turn to the view you want, then Share → Embed a map → Copy
+            HTML, and paste it here. Leave empty for no 360° button.
+          </p>
         </div>
       </div>
     </li>

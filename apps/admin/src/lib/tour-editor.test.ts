@@ -55,6 +55,7 @@ function makeTour(overrides: Partial<AdminTour> = {}): AdminTour {
     driveMn: null,
     meals: ['breakfast' as const],
     photoId: null,
+    panoramaUrl: null,
   });
   return {
     id: tourId,
@@ -169,6 +170,23 @@ describe('draft <-> payload', () => {
     draft.maxGroup = 'many';
     draft.price = '12.345';
     expect(Object.keys(clientErrors(draft)).sort()).toEqual(['days', 'maxGroup', 'priceFromCents']);
+  });
+
+  it('takes the pasted Street View code, sends its address, and flags anything else', () => {
+    const url = 'https://www.google.com/maps/embed?pb=!4v1!6m8!1m7!1sAbC-dEf_123!2m2!1d47.98!2d107.46!3f90!4f0!5f0.78';
+    const draft = toDraft(makeTour());
+    draft.itinerary[0].panoramaUrl = `<iframe src="${url}" width="600"></iframe>`;
+    expect(clientErrors(draft)).toEqual({});
+    expect(draftToPayload(draft, 'now').itinerary[0].panoramaUrl).toBe(url);
+    expect(draftToPayload(draft, 'now').itinerary[1].panoramaUrl).toBeNull();
+
+    draft.itinerary[1].panoramaUrl = 'https://maps.app.goo.gl/abc';
+    expect(Object.keys(clientErrors(draft))).toEqual(['itinerary.1.panoramaUrl']);
+
+    // Correcting the field clears its error.
+    const fixed = structuredClone(draft);
+    fixed.itinerary[1].panoramaUrl = '';
+    expect(pruneErrors(clientErrors(draft), draft, fixed)).toEqual({});
   });
 });
 

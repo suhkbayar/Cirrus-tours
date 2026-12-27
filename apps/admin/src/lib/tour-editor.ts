@@ -1,3 +1,4 @@
+import { panoramaEmbedUrl } from '@cirrus/db/types';
 import type { InclusionDTO, Meal, RegionId, SeasonId, TourDifficulty, TourVideoDTO } from '@cirrus/db/types';
 import { api } from './api';
 import type { TourStatus } from './tours';
@@ -40,6 +41,7 @@ export type AdminTourDay = {
   driveMn: string | null;
   meals: Meal[];
   photoId: string | null;
+  panoramaUrl: string | null;
 };
 
 export type AdminDeparture = {
@@ -130,6 +132,7 @@ export type TourPayload = {
     driveMn: string | null;
     meals: Meal[];
     photoId: string | null;
+    panoramaUrl: string | null;
   }>;
 };
 
@@ -190,6 +193,8 @@ export type DayDraft = {
   driveMn: string;
   meals: Meal[];
   photoId: string | null;
+  /** As pasted: Google's embed code or its address; '' = no 360° view. */
+  panoramaUrl: string;
 };
 
 export type InclusionDraft = {
@@ -247,6 +252,7 @@ export function dayToDraft(day: AdminTourDay): DayDraft {
     driveMn: day.driveMn ?? '',
     meals: [...day.meals],
     photoId: day.photoId,
+    panoramaUrl: day.panoramaUrl ?? '',
   };
 }
 
@@ -267,6 +273,7 @@ export function emptyDay(position: number): DayDraft {
     driveMn: '',
     meals: [],
     photoId: null,
+    panoramaUrl: '',
   };
 }
 
@@ -431,6 +438,11 @@ export function clientErrors(draft: TourDraft): Record<string, string> {
   if (cents !== null && (Number.isNaN(cents) || cents > 100_000_000)) {
     errors.priceFromCents = 'Enter a price like 2350 or 2350.50';
   }
+  draft.itinerary.forEach((day, index) => {
+    if (day.panoramaUrl.trim() !== '' && !panoramaEmbedUrl(day.panoramaUrl)) {
+      errors[`itinerary.${index}.panoramaUrl`] = 'Not a Street View embed code. In Google Maps open Street View, then Share → Embed a map → Copy HTML';
+    }
+  });
   return errors;
 }
 
@@ -479,6 +491,7 @@ export function draftToPayload(draft: TourDraft, updatedAt: string): TourPayload
       driveMn: orNull(day.driveMn),
       meals: day.meals,
       photoId: day.photoId,
+      panoramaUrl: panoramaEmbedUrl(day.panoramaUrl),
     })),
   };
 }

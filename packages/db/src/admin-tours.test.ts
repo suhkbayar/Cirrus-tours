@@ -237,6 +237,7 @@ describeDb('admin tours (database)', () => {
     driveMn: null,
     meals: ['breakfast' as const],
     photoId,
+    panoramaUrl: null as string | null,
   });
 
   const photo = (n: number) => ({
@@ -389,11 +390,12 @@ describeDb('admin tours (database)', () => {
   });
 
   it('duplicates photos and days (photo links remapped) but not departures', async () => {
+    const panoramaUrl = 'https://www.google.com/maps/embed?pb=!4v1!6m8!1m7!1sAbC-dEf_123!2m2!1d47.98!2d107.46!3f90!4f0!5f0.78';
     const tour = await newTour();
     const cover = await addPhoto(tour.id, photo(1));
     await addPhoto(tour.id, photo(2));
     await createDeparture(tour.id, { startDate: dayOffset(30), capacity: 8, priceCents: 100000, noteEn: null, noteMn: null });
-    await updateTour(tour.id, documentOf(await getAdminTour(tour.id), { itinerary: [day('One', cover.id), day('Two')] }));
+    await updateTour(tour.id, documentOf(await getAdminTour(tour.id), { itinerary: [{ ...day('One', cover.id), panoramaUrl }, day('Two')] }));
 
     const copy = await duplicateTour(tour.id);
     created.push(copy.id);
@@ -403,6 +405,7 @@ describeDb('admin tours (database)', () => {
     expect(copy.photos.map((p) => p.id)).not.toContain(cover.id);
     expect(copy.itinerary.map((d) => d.titleEn)).toEqual(['One', 'Two']);
     expect(copy.itinerary[0].photoId).toBe(copy.photos[0].id);
+    expect(copy.itinerary.map((d) => d.panoramaUrl)).toEqual([panoramaUrl, null]);
   });
 
   it('sets, replaces and clears the card clip without making an open editor stale', async () => {

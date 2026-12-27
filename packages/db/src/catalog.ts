@@ -88,6 +88,7 @@ export function toTourDTO(row: TourRow, rating: TourRatingDTO | null = null): To
         overnight: day.overnightEn,
         drive: day.driveEn,
         meals: day.meals.filter(isMeal),
+        panoramaUrl: day.panoramaUrl,
       };
     });
 

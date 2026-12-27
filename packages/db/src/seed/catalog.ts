@@ -122,6 +122,7 @@ export function tourRelations(tour: CatalogTourSnapshot, tourId: string) {
       driveMn: null,
       meals: [],
       photoId: photo.id,
+      panoramaUrl: null,
     };
   });
 

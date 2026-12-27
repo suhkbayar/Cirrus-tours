@@ -1,8 +1,9 @@
-import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Gift, MapPin, Maximize2, Timer } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Gift, MapPin, Maximize2, Rotate3d, Timer } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { TourFilters } from './Home';
 import ItineraryGallery from './ItineraryGallery';
+import PanoramaViewer from './PanoramaViewer';
 import { useCatalog } from './catalog';
 import ReviewsSection from './components/reviews/ReviewsSection';
 import { formatPrice } from './gear';
@@ -74,11 +75,12 @@ export function ToursPage() {
   );
 }
 
-function ItineraryPhoto({ stops, active, mobile = false, onOpen }: {
+function ItineraryPhoto({ stops, active, mobile = false, onOpen, onPanorama }: {
   stops: ItineraryStop[];
   active: number;
   mobile?: boolean;
   onOpen: (index: number, opener: HTMLButtonElement) => void;
+  onPanorama: (index: number, opener: HTMLButtonElement) => void;
 }) {
   const figure = useRef<HTMLElement>(null);
   const selected = stops[active] ? active : 0;
@@ -108,6 +110,17 @@ function ItineraryPhoto({ stops, active, mobile = false, onOpen }: {
       >
         <span><Maximize2 size={19} aria-hidden="true" /></span>
       </button>
+      {current.panoramaUrl && (
+        <button
+          type="button"
+          className="itinerary-panorama-open"
+          aria-haspopup="dialog"
+          aria-label={'Open 360° view of ' + current.place}
+          onClick={(event) => onPanorama(selected, event.currentTarget)}
+        >
+          <Rotate3d size={18} aria-hidden="true" /> 360°
+        </button>
+      )}
     </figure>
   );
 }
@@ -118,6 +131,7 @@ export function TourDetailPage() {
   const tour = tours.find((entry) => entry.id === tourId);
   const [activeStop, setActiveStop] = useState(0);
   const [gallery, setGallery] = useState<{ tourId: string; index: number; opener: HTMLButtonElement } | null>(null);
+  const [panorama, setPanorama] = useState<{ tourId: string; index: number; opener: HTMLButtonElement } | null>(null);
   const hero = useRef<HTMLElement>(null);
   const overlay = useRef<HTMLDivElement>(null);
   const itinerary = useRef<HTMLOListElement>(null);
@@ -127,6 +141,8 @@ export function TourDetailPage() {
   const region = regions.find((entry) => entry.id === tour.region);
   const planUrl = '/plan?tour=' + tour.id;
   const openGallery = (index: number, opener: HTMLButtonElement) => setGallery({ tourId: tour.id, index, opener });
+  const openPanorama = (index: number, opener: HTMLButtonElement) => setPanorama({ tourId: tour.id, index, opener });
+  const panoramaStop = panorama?.tourId === tour.id ? tour.itinerary[panorama.index] : undefined;
 
   return (
     <Page title={tour.name} photoHero>
@@ -148,7 +164,7 @@ export function TourDetailPage() {
           <p className="detail-intro">{tour.introduction}</p>
           <h2 id="itinerary-title">Suggested itinerary</h2>
           <div className="itinerary-photo-stops">
-            <ItineraryPhoto key={tour.id + '-mobile'} stops={tour.itinerary} active={activeStop} mobile onOpen={openGallery} />
+            <ItineraryPhoto key={tour.id + '-mobile'} stops={tour.itinerary} active={activeStop} mobile onOpen={openGallery} onPanorama={openPanorama} />
             <ol className="itinerary" ref={itinerary} role="list" aria-labelledby="itinerary-title">
               {tour.itinerary.map((step) => (
                 <li key={step.days}>
@@ -188,7 +204,7 @@ export function TourDetailPage() {
           </section>
         </div>
         <div className="tour-sidebar">
-          <ItineraryPhoto key={tour.id} stops={tour.itinerary} active={activeStop} onOpen={openGallery} />
+          <ItineraryPhoto key={tour.id} stops={tour.itinerary} active={activeStop} onOpen={openGallery} onPanorama={openPanorama} />
           <aside className="tour-summary" aria-label="Tour overview">
             <h2>At a glance</h2>
             <p><Timer size={18} aria-hidden="true" /> {tour.days} suggested days</p>
@@ -202,6 +218,9 @@ export function TourDetailPage() {
       <ReviewsSection tourSlug={tour.id} tourName={tour.name} rating={tour.rating} />
       {gallery?.tourId === tour.id && (
         <ItineraryGallery stops={tour.itinerary} start={gallery.index} opener={gallery.opener} onClose={() => setGallery(null)} />
+      )}
+      {panorama && panoramaStop?.panoramaUrl && (
+        <PanoramaViewer place={panoramaStop.place} days={panoramaStop.days} url={panoramaStop.panoramaUrl} opener={panorama.opener} onClose={() => setPanorama(null)} />
       )}
     </Page>
   );

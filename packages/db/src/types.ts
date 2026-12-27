@@ -129,7 +129,29 @@ export type ItineraryStopDTO = {
   /** Distance or drive time. */
   drive: string | null;
   meals: Meal[];
+  /** Google Street View embed address for the 360° view, null when the stop has none. */
+  panoramaUrl: string | null;
 };
+
+/**
+ * The Street View embed address in what the admin pasted: the whole `<iframe>` code from Google Maps
+ * (Share → Embed a map) or just its `src`. Null for anything else, an ordinary map embed included.
+ * The web app puts this address in an iframe, so only Google's embed page may ever pass.
+ */
+export function panoramaEmbedUrl(input: string): string | null {
+  const source = (/\bsrc=["']([^"']+)["']/i.exec(input)?.[1] ?? input).trim().replaceAll('&amp;', '&');
+  let url: URL;
+  try {
+    url = new URL(source);
+  } catch {
+    return null;
+  }
+  if (url.origin !== 'https://www.google.com' || url.pathname !== '/maps/embed' || url.username || url.password) return null;
+  const pb = url.searchParams.get('pb') ?? '';
+  // Street View embeds carry a panorama block (!6m…!1m…!1s<panorama id>); plain maps and places do not.
+  if (!/!6m\d+!1m\d+!1s[^!]+/.test(pb)) return null;
+  return url.href;
+}
 
 export type DepartureDTO = {
   id: string;
