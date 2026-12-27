@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { and, asc, eq, gt, gte, like, notInArray, sql, type SQL } from 'drizzle-orm';
+import { and, asc, eq, gt, gte, like, ne, notExists, notInArray, sql, type SQL } from 'drizzle-orm';
 import type { BatchItem } from 'drizzle-orm/batch';
 import { z } from 'zod';
 import { minDeparturePriceCents, seatsLeft, type TourRow } from './catalog.js';
 import { getDb } from './client.js';
 import {
+  bookings,
   departures,
   tourDays,
   tourPhotos,
@@ -926,22 +927,41 @@ export async function updateDeparture(id: string, patch: DepartureUpdateInput): 
   });
 }
 
+/** Bookings that still count on a departure: confirmed ones and requests staff have not closed yet. */
+const activeBookingsOf = (departureId: string) => and(eq(bookings.departureId, departureId), ne(bookings.status, 'cancelled'));
+
 /**
- * Deletes a departure nobody has booked. Until a bookings table exists, "a confirmed booking references it"
- * means `seats_taken > 0` (409 DEPARTURE_HAS_BOOKINGS).
+ * Deletes a departure nobody has booked (409 DEPARTURE_HAS_BOOKINGS otherwise). Every booking that is not
+ * cancelled blocks it: the foreign key is ON DELETE SET NULL, so a delete would silently drop the requested
+ * departure from an open request. `seats_taken` is checked too, for seats taken outside the bookings table.
  */
 export async function deleteDeparture(id: string): Promise<void> {
   checkId(id, 'DEPARTURE_NOT_FOUND');
-  const deleted = await getDb()
-    .delete(departures)
-    .where(and(eq(departures.id, id), eq(departures.seatsTaken, 0)))
-    .returning({ id: departures.id });
+  const db = getDb();
+  // The lock comes first, in its own statement: a booking being inserted holds a key-share lock on the departure,
+  // so the DELETE after it runs on a snapshot that already sees that booking.
+  const [, deleted] = await db.batch([
+    db.select({ id: departures.id }).from(departures).where(eq(departures.id, id)).for('update'),
+    db
+      .delete(departures)
+      .where(
+        and(
+          eq(departures.id, id),
+          eq(departures.seatsTaken, 0),
+          notExists(db.select({ id: bookings.id }).from(bookings).where(activeBookingsOf(id))),
+        ),
+      )
+      .returning({ id: departures.id }),
+  ]);
   if (deleted.length > 0) return;
 
   const existing = await findDeparture(id);
+  const active = await db.$count(bookings, activeBookingsOf(id));
   throw new AdminTourError(
     'DEPARTURE_HAS_BOOKINGS',
-    `This departure has ${existing.seatsTaken} booked seats, so it cannot be deleted.`,
+    active > 0
+      ? `This departure has ${active} open or confirmed ${active === 1 ? 'booking' : 'bookings'}, so it cannot be deleted. Cancel ${active === 1 ? 'it' : 'them'} first.`
+      : `This departure has ${existing.seatsTaken} booked seats, so it cannot be deleted.`,
   );
 }
 

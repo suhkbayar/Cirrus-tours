@@ -30,8 +30,8 @@ import {
 } from './admin-tours.js';
 import { listPublishedTours, toTourDTO, type TourRow } from './catalog.js';
 import { getDb } from './client.js';
-import { departures, tours } from './schema/index.js';
-import { describeDb } from './test/db.js';
+import { bookings, departures, tours, type BookingStatus } from './schema/index.js';
+import { describeDb, uniqueEmail } from './test/db.js';
 
 /** Resolves to the AdminTourError a promise rejects with (fails the test when it resolves). */
 async function rejection(promise: Promise<unknown>): Promise<AdminTourError> {
@@ -188,6 +188,7 @@ describe('malformed ids', () => {
 
 describeDb('admin tours (database)', () => {
   const created: string[] = [];
+  const bookingIds: string[] = [];
   const dayOffset = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
   const uniqueName = () => `Test T40 ${randomUUID().slice(0, 8)}`;
 
@@ -249,6 +250,7 @@ describeDb('admin tours (database)', () => {
   });
 
   afterEach(async () => {
+    if (bookingIds.length > 0) await getDb().delete(bookings).where(inArray(bookings.id, bookingIds.splice(0)));
     if (created.length > 0) await getDb().delete(tours).where(inArray(tours.id, created.splice(0)));
   });
 
@@ -448,6 +450,47 @@ describeDb('admin tours (database)', () => {
     expect((await archiveTour(tour.id)).status).toBe('archived');
     expect((await restoreTour(tour.id)).status).toBe('draft');
     expect((await rejection(archiveTour(randomUUID()))).code).toBe('TOUR_NOT_FOUND');
+  });
+
+  it('keeps a departure while a booking that is not cancelled references it', async () => {
+    const tour = await newTour();
+    const input = { startDate: dayOffset(20), capacity: 10, priceCents: 90000, noteEn: null, noteMn: null };
+    const book = async (departureId: string, status: BookingStatus) => {
+      const [row] = await getDb()
+        .insert(bookings)
+        .values({
+          code: `BK-T-${randomUUID()}`,
+          status,
+          direction: 'inbound',
+          tourId: tour.id,
+          departureId,
+          datesFlexible: true,
+          adults: 2,
+          contactName: 'Test',
+          contactEmail: uniqueEmail(),
+        })
+        .returning();
+      bookingIds.push(row.id);
+      return row;
+    };
+
+    // seats_taken stays 0 for all of these: only the bookings table knows about them.
+    for (const status of ['new', 'contacted', 'confirmed'] as const) {
+      const departure = await createDeparture(tour.id, input);
+      const booking = await book(departure.id, status);
+
+      const error = await rejection(deleteDeparture(departure.id));
+      expect(error.code).toBe('DEPARTURE_HAS_BOOKINGS');
+      expect(error.message).toContain('1 open or confirmed booking,');
+      const [kept] = await getDb().select().from(bookings).where(eq(bookings.id, booking.id));
+      expect(kept.departureId).toBe(departure.id);
+    }
+
+    const free = await createDeparture(tour.id, input);
+    const cancelled = await book(free.id, 'cancelled');
+    await deleteDeparture(free.id);
+    const [left] = await getDb().select().from(bookings).where(eq(bookings.id, cancelled.id));
+    expect(left.departureId).toBeNull();
   });
 
   it('enforces the departure capacity and booking rules', async () => {

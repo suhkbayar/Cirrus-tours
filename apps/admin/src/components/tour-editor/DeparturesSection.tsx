@@ -280,7 +280,7 @@ export default function DeparturesSection({ tourId, departures, onChange }: Depa
         title="Delete this departure?"
         description={
           deleteTarget
-            ? `The ${formatDate(deleteTarget.startDate)} departure will be removed. Departures with booked seats can't be deleted.`
+            ? `The ${formatDate(deleteTarget.startDate)} departure will be removed. Departures with open or confirmed bookings can't be deleted.`
             : ''
         }
         confirmLabel="Delete departure"

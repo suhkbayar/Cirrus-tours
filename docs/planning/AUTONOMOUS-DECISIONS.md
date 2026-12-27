@@ -592,3 +592,9 @@
 - Chosen: change only the two named sections. The `.env.example` files and the stale lines stay as they are.
 - Reason: the task's ownership list names `readme.md`, `docs/runbook.md` and those two sections only, and says no code changes. Left stale: "Product" still calls the admin "a scaffold" with placeholder pages, and "Infrastructure" says `/api/admin/*` stays closed until T05. The readme and runbook list the optional variables instead of the examples doing it.
 - Files: docs/planning/context.md, readme.md, docs/runbook.md
+
+## Which bookings block deleting a departure? (follow-up to T40, 2026-12-27)
+- Options: only confirmed bookings (the T40 task text); every booking that is not cancelled; every booking.
+- Chosen: every booking that is not cancelled (`new`, `contacted`, `confirmed`), plus the old `seats_taken = 0` check. Still 409 `DEPARTURE_HAS_BOOKINGS`.
+- Reason: `bookings.departure_id` is ON DELETE SET NULL, so deleting would silently drop the requested departure from an open request, and confirming it later would count no seats. Staff can cancel the request first. The departure row is locked before the delete, so a booking arriving at the same moment is seen.
+- Files: packages/db/src/admin-tours.ts, packages/db/src/admin-tours.test.ts, apps/admin/src/components/tour-editor/DeparturesSection.tsx
