@@ -59,11 +59,11 @@ export function useDestinationMotion(scope: RefObject<HTMLDivElement | null>, se
 const hiddenRight = 'inset(0% 0% 0% 100%)';
 
 // Where a featured card sits relative to the active one: 0 is active. Later cards wait off to the
-// right and the card just passed (-1) stays tucked behind on the left. (Phones get FeaturedReels.)
+// right; a passed card fades out as the next one slides over it, so none show behind the active
+// card. (Phones get FeaturedReels.)
 function featuredCardPlace(offset: number): gsap.TweenVars {
   if (offset >= 0) return { xPercent: offset * 112, scale: offset ? 0.9 : 1, autoAlpha: 1, '--dim': offset ? 0.3 : 0 };
-  if (offset === -1) return { xPercent: -38, scale: 0.78, autoAlpha: 1, '--dim': 0.55 };
-  return { xPercent: -56, scale: 0.62, autoAlpha: 0, '--dim': 0.75 };
+  return { xPercent: -12, scale: 0.86, autoAlpha: 0, '--dim': 0.55 };
 }
 
 // Must match the pinned-layout media query in index.css. Short screens (landscape phones) and
