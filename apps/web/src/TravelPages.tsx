@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Gift, MapPin, Maximize2, Rotate3d, Timer } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, CalendarDays, Gift, MapPin, Maximize2, Timer } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { TourFilters } from './Home';
@@ -89,39 +89,47 @@ function ItineraryPhoto({ stops, active, mobile = false, onOpen, onPanorama }: {
   if (!current) return null;
 
   return (
-    <figure ref={figure} className={'itinerary-photo itinerary-photo--' + (mobile ? 'mobile' : 'desktop')}>
-      <div className="itinerary-photo-view">
-        {stops.map((stop, index) => (
-          <div key={stop.days} className="itinerary-photo-layer" data-itinerary-photo data-current={index === selected} aria-hidden={index !== selected}>
-            <PhotoImage photo={stop.photo} />
-          </div>
-        ))}
-      </div>
-      <figcaption>
-        <span className="eyebrow">{current.days}</span>
-        <span><MapPin size={15} aria-hidden="true" /> {current.place}</span>
-      </figcaption>
-      <button
-        type="button"
-        className="itinerary-photo-open"
-        aria-haspopup="dialog"
-        aria-label={'Open photo of ' + current.place}
-        onClick={(event) => onOpen(selected, event.currentTarget)}
-      >
-        <span><Maximize2 size={19} aria-hidden="true" /></span>
-      </button>
-      {current.panoramaUrl && (
+    <div className={'itinerary-media itinerary-media--' + (mobile ? 'mobile' : 'desktop')}>
+      <figure ref={figure} className="itinerary-photo">
+        <div className="itinerary-photo-view">
+          {stops.map((stop, index) => (
+            <div key={stop.days} className="itinerary-photo-layer" data-itinerary-photo data-current={index === selected} aria-hidden={index !== selected}>
+              <PhotoImage photo={stop.photo} />
+            </div>
+          ))}
+        </div>
+        <figcaption>
+          <span className="eyebrow">{current.days}</span>
+          <span><MapPin size={15} aria-hidden="true" /> {current.place}</span>
+        </figcaption>
         <button
           type="button"
-          className="itinerary-panorama-open"
+          className="itinerary-photo-open"
           aria-haspopup="dialog"
-          aria-label={'Open 360° view of ' + current.place}
-          onClick={(event) => onPanorama(selected, event.currentTarget)}
+          aria-label={'Open photo of ' + current.place}
+          onClick={(event) => onOpen(selected, event.currentTarget)}
         >
-          <Rotate3d size={18} aria-hidden="true" /> 360°
+          <span><Maximize2 size={19} aria-hidden="true" /></span>
+        </button>
+      </figure>
+      {current.panoramaUrl && (
+        <button type="button" className="panorama-feature" aria-haspopup="dialog" aria-label={'Look around in 360°: ' + current.place} onClick={(event) => onPanorama(selected, event.currentTarget)}>
+          {/* Keyed by stop, so the arrow is drawn around again when the photo changes. */}
+          <span className="panorama-feature-badge" key={current.days} aria-hidden="true">
+            <span>360°</span>
+            <svg viewBox="0 0 64 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+              <path pathLength="1" d="M10 4C5 6 3 8 3 10c0 5 13 9 29 9s29-4 29-9c0-2-2-4-7-6" />
+              <path d="m25 13 7 6-7 5" />
+            </svg>
+          </span>
+          <span className="panorama-feature-copy">
+            <strong>Look around in 360°</strong>
+            <span>Turn in any direction</span>
+          </span>
+          <span className="panorama-feature-arrow" aria-hidden="true"><ArrowUpRight size={19} /></span>
         </button>
       )}
-    </figure>
+    </div>
   );
 }
 
